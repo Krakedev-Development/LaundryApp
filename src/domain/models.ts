@@ -91,6 +91,9 @@ export interface Customer {
   walletBalance: number;
   loyaltyPoints: number;
   membershipTier: string;
+  membershipPlanId?: string | null;
+  membershipStatus?: "ACTIVE" | "CANCELLED" | "EXPIRED" | null;
+  membershipExpiresAt?: string | null;
   billingName: string;
   billingTaxId: string;
   billingEmail: string;
@@ -305,6 +308,11 @@ export interface LoyaltyReward {
   pointsCost: number;
   description: string;
   category: string;
+  fulfillmentType?: "NONE" | "WALLET_CREDIT" | "PROMO_COUPON";
+  walletCreditAmount?: number | null;
+  couponDiscountType?: "PERCENTAGE" | "FIXED" | null;
+  couponDiscountValue?: number | null;
+  couponValidityDays?: number | null;
 }
 export interface LoyaltyRedemption {
   id: string;
@@ -313,21 +321,33 @@ export interface LoyaltyRedemption {
   pointsCost: number;
   date: string;
   status: string;
+  generatedPromoCode?: string | null;
+  walletCreditAmount?: number | null;
+  reviewReason?: string | null;
 }
 export interface Promo {
   code: string;
+  name?: string;
   discountPercent: number;
   fixedDiscount: number;
   minOrderAmount: number;
   description: string;
   validUntil: string;
+  firstOrderOnly?: boolean;
+  maxUsesPerCustomer?: number | null;
+  isPersonal?: boolean;
 }
 export interface MembershipPlan {
   id: string;
   name: string;
+  description?: string;
   priceMonthly: number;
-  weeklyPickups: number;
+  interval?: "MONTHLY" | "QUARTERLY" | "YEARLY";
+  includedWeight?: number;
+  weightUnit?: "KG" | "LB";
+  weeklyPickups: number | null;
   garmentDiscountPercent: number;
+  priorityService?: boolean;
   benefits: string[];
 }
 export interface ChatMessage {
@@ -335,7 +355,7 @@ export interface ChatMessage {
   orderId: string;
   senderId: string;
   senderName: string;
-  senderRole: "CLIENT" | "DRIVER";
+  senderRole: "CLIENT" | "DRIVER" | "SUPERVISOR" | "ADMIN";
   text: string;
   timestamp: string;
 }
