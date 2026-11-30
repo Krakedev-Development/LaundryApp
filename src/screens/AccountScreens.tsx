@@ -454,7 +454,7 @@ export function BenefitsScreen() {
                         color={tone.ink}
                       />
                       <Body style={benefitStyles.featureText}>
-                        {plan.includedWeight} {plan.weightUnit ?? "KG"} incluidos
+                        {plan.includedWeight} {plan.weightUnit ?? "KG"} incluidos{" "}{periodLabel}
                       </Body>
                     </View>
                   )}
