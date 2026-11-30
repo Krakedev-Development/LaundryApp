@@ -745,7 +745,7 @@ export function TrackingScreen({ route }: ScreenProps<"ClientTracking">) {
               </Text>
             </View>
             <Text style={radarStyles.signalText}>
-              {facility?.name ?? "Sede asignada"}
+              {facility?.name || "Sede Central Guayaquil"}
             </Text>
           </View>
           <View style={{ gap: 4, paddingVertical: 2 }}>
