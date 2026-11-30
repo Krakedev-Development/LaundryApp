@@ -54,6 +54,7 @@ import {
   fetchServices,
   fetchWeightRestrictions,
   fetchWeightTiers,
+  validatePromotion,
 } from "../services/catalog/catalogService";
 import { WeightServiceCard, perPound } from "../components/WeightServiceCard";
 import {
@@ -242,16 +243,19 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
   );
   const [extraIds, setExtraIds] = useState<string[]>(() => {
       const preferred =
-        catalogExtras.find((e) => e.id === "ext-2") ??
         catalogExtras.find((e) => /perfum/i.test(e.name)) ??
         catalogExtras[0];
       return preferred ? [preferred.id] : [];
     }),
     [notes, setNotes] = useState(""),
     [promoInput, setPromoInput] = useState(
-      route.params?.promoCode ?? "FRESH10",
+      route.params?.promoCode ?? "",
     ),
     [appliedPromo, setAppliedPromo] = useState<string>(),
+    [validatedPromo, setValidatedPromo] = useState<{
+      code: string;
+      estimatedDiscount: number;
+    } | null>(null),
     [payment, setPayment] = useState("Billetera"),
     [confirmedId, setConfirmedId] = useState<string>(),
     // Resultado del pago en el servidor (solo para solicitudes creadas en el servidor).
@@ -391,18 +395,46 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
   const blocked = state.customerCharges.some(
     (ch) => ch.customerId === c.id && ch.status === "PENDING",
   );
-  let pricing = calculatePricing(items, extraIds, model, c.membershipTier);
+  const membershipKey = c.membershipPlanId || c.membershipTier;
+  let pricing = calculatePricing(items, extraIds, model, membershipKey);
   try {
     pricing = calculatePricing(
       items,
       extraIds,
       model,
-      c.membershipTier,
+      membershipKey,
       appliedPromo,
     );
   } catch {
     /* Submission shows the promotion validation error. */
   }
+  if (validatedPromo && validatedPromo.code === appliedPromo) {
+    pricing = {
+      ...pricing,
+      discount: validatedPromo.estimatedDiscount,
+      total: round(
+        Math.max(
+          0,
+          pricing.itemsSubtotal +
+            pricing.extrasTotal -
+            pricing.membershipBenefitDiscount -
+            validatedPromo.estimatedDiscount,
+        ),
+      ),
+    };
+  }
+  const promoBaseSubtotal =
+    model === "PER_WEIGHT" && selectedTier
+      ? round(selectedTier.estimatedWeightLb * selectedTier.pricePerPound) +
+        pricing.extrasTotal
+      : round(
+          Math.max(
+            0,
+            pricing.itemsSubtotal +
+              pricing.extrasTotal -
+              pricing.membershipBenefitDiscount,
+          ),
+        );
   const activeServiceObj =
     catalogServices.find((s) => s.name === service) ?? catalogServices[0];
 
@@ -431,6 +463,7 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
         },
       ]);
     setAppliedPromo(undefined);
+    setValidatedPromo(null);
   };
   const next = () => {
     if (step === 1 && (!inbound.addressFull || !inbound.timeSlotId)) {
@@ -468,8 +501,10 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
       const facilityId =
         inbound.facilityId ||
         outbound.facilityId ||
-        (await fetchFacilities())[0]?.id ||
-        "3ab2f9fd-2f25-4c12-9f50-03c5d25417d5";
+        (await fetchFacilities())[0]?.id;
+      if (!facilityId) {
+        throw Error("No hay sedes disponibles en el servidor.");
+      }
 
       const session = await getStoredAuthSession();
 
@@ -522,9 +557,12 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
         const serviceObj =
           catalogServices.find((s) => s.name === it.serviceType) ??
           catalogServices[0];
+        if (!serviceObj) {
+          throw Error("Selecciona un servicio válido del catálogo.");
+        }
         return {
           garmentId: it.id,
-          serviceId: serviceObj?.id ?? "4db170b3-944b-442b-8542-bf771476b4a6",
+          serviceId: serviceObj.id,
           quantity: it.quantity,
           notes: it.notes?.trim() || undefined,
         };
@@ -1047,20 +1085,39 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
                   label="Aplicar promoción"
                   secondary
                   variant="primary"
+                  busy={a.busy}
                   style={confirmationStyles.apply}
                   textStyle={confirmationStyles.applyText}
                   onPress={() =>
-                    a.run(() => {
-                      calculatePricing(
-                        items,
-                        extraIds,
-                        model,
-                        c.membershipTier,
-                        promoInput,
-                      );
-                      setAppliedPromo(
-                        promoInput.trim().toUpperCase() || undefined,
-                      );
+                    void a.asyncRun(async () => {
+                      const code = promoInput.trim().toUpperCase();
+                      if (!code) {
+                        setAppliedPromo(undefined);
+                        setValidatedPromo(null);
+                        return;
+                      }
+                      const session = await getStoredAuthSession();
+                      if (session.accessToken) {
+                        const res = await validatePromotion(
+                          code,
+                          promoBaseSubtotal,
+                        );
+                        setAppliedPromo(res.promotion.code);
+                        setValidatedPromo({
+                          code: res.promotion.code,
+                          estimatedDiscount: res.estimatedDiscount ?? 0,
+                        });
+                      } else {
+                        calculatePricing(
+                          items,
+                          extraIds,
+                          model,
+                          membershipKey,
+                          code,
+                        );
+                        setAppliedPromo(code);
+                        setValidatedPromo(null);
+                      }
                     }, "Promoción aplicada.")
                   }
                 />

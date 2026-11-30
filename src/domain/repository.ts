@@ -30,7 +30,6 @@ import {
   initialSlots,
   plans,
   promos,
-  rewards,
   services,
   type WeightTier,
 } from "./catalog";
@@ -46,6 +45,7 @@ import {
   type Customer,
   type Leg,
   type Method,
+  type NotificationItem,
   type Order,
   type OrderItem,
   type OrderPricing,
@@ -190,7 +190,9 @@ export function calculatePricing(
             : promo.fixedDiscount,
         )
       : 0;
-  const plan = plans.find((p) => p.name === tier);
+  const plan = plans.find(
+    (p) => p.id === tier || p.name === tier,
+  );
   const membershipBenefitDiscount =
     model === "FIXED"
       ? round((itemsSubtotal * (plan?.garmentDiscountPercent ?? 0)) / 100)
@@ -347,8 +349,16 @@ export class LaundryRepository {
       customer.billingEmail = normalizedEmail;
       const serverKyc = kycStatusOverride ?? user.kycStatus;
       if (serverKyc) customer.kycStatus = serverKyc;
-      if (user.membershipPlan !== undefined)
+      if (user.membershipPlan !== undefined) {
+        customer.membershipPlanId = user.membershipPlan?.id ?? null;
         customer.membershipTier = user.membershipPlan?.name ?? "";
+      }
+      if (user.membershipStatus !== undefined)
+        customer.membershipStatus = user.membershipStatus;
+      if (user.membershipExpiresAt !== undefined)
+        customer.membershipExpiresAt = user.membershipExpiresAt;
+      if (user.pointsBalance !== undefined && user.pointsBalance !== null)
+        customer.loyaltyPoints = user.pointsBalance;
       if (previousId && previousId !== user.id) {
         this.state.orders.forEach((o) => {
           if (o.customerId === previousId) o.customerId = user.id;
@@ -379,9 +389,12 @@ export class LaundryRepository {
         kycDocumentType: "Cédula de Identidad",
         addresses: [],
         walletBalance: 0,
-        loyaltyPoints: 0,
+        loyaltyPoints: user.pointsBalance ?? 0,
         // Sin plan elegido no hay membresía (cadena vacía); el servidor lo informa.
         membershipTier: user.membershipPlan?.name ?? "",
+        membershipPlanId: user.membershipPlan?.id ?? null,
+        membershipStatus: user.membershipStatus ?? null,
+        membershipExpiresAt: user.membershipExpiresAt ?? null,
         billingName: cleanName,
         billingTaxId: "",
         billingEmail: normalizedEmail,
@@ -671,7 +684,7 @@ export class LaundryRepository {
       input.items,
       input.extraIds,
       input.pricingModel,
-      c.membershipTier,
+      c.membershipPlanId || c.membershipTier,
       input.promoCode,
       this.now,
     );
@@ -1037,21 +1050,6 @@ export class LaundryRepository {
     ch.status = "PAID";
     ch.paidAt = this.stamp();
   }
-  sendChatMessage(orderId: string, text: string): void {
-    const o = this.order(orderId);
-    if (!text.trim()) throw Error("Escribe un mensaje.");
-    const session = this.state.session!;
-    const sender = this.client();
-    (this.state.chatMessages[o.id] ??= []).push({
-      id: this.id("msg"),
-      orderId,
-      senderId: sender.id,
-      senderName: sender.name,
-      senderRole: session.role,
-      text: text.trim(),
-      timestamp: this.stamp(),
-    });
-  }
   addWalletCredit(amount: number): void {
     const c = this.client();
     if (!Number.isFinite(amount) || amount <= 0 || amount > 1000)
@@ -1067,25 +1065,49 @@ export class LaundryRepository {
       date: this.stamp(),
     });
   }
-  redeemReward(rewardId: string): void {
+  syncPointsFromApi(
+    balance: number,
+    redemptions?: import("./models").LoyaltyRedemption[],
+  ): void {
     const c = this.client();
-    const r = rewards.find((r) => r.id === rewardId);
-    if (!r || c.loyaltyPoints < r.pointsCost)
-      throw Error("No tienes puntos suficientes.");
-    c.loyaltyPoints -= r.pointsCost;
-    this.state.loyaltyRedemptions.unshift({
-      id: this.id("red"),
-      customerId: c.id,
-      rewardTitle: r.title,
-      pointsCost: r.pointsCost,
-      date: this.stamp(),
-      status: "Pendiente de aprobación",
-    });
+    c.loyaltyPoints = Math.max(0, Math.floor(balance));
+    if (redemptions) {
+      const others = this.state.loyaltyRedemptions.filter(
+        (r) => r.customerId !== c.id,
+      );
+      this.state.loyaltyRedemptions = [...redemptions, ...others];
+    }
   }
-  changeMembershipPlan(name: string): void {
+  changeMembershipPlan(
+    planIdOrName: string | null,
+    meta?: {
+      expiresAt?: string | null;
+      status?: Customer["membershipStatus"];
+      walletBalance?: number;
+    },
+  ): void {
     const c = this.client();
-    if (!plans.some((p) => p.name === name)) throw Error("Plan inválido.");
-    c.membershipTier = name;
+    if (!planIdOrName) {
+      c.membershipPlanId = null;
+      c.membershipTier = "";
+      c.membershipStatus = meta?.status ?? "CANCELLED";
+      c.membershipExpiresAt = null;
+      return;
+    }
+    const plan = plans.find(
+      (p) => p.id === planIdOrName || p.name === planIdOrName,
+    );
+    if (!plan) throw Error("Plan inválido.");
+    c.membershipPlanId = plan.id;
+    c.membershipTier = plan.name;
+    c.membershipStatus = meta?.status ?? "ACTIVE";
+    c.membershipExpiresAt = meta?.expiresAt ?? null;
+    if (
+      meta?.walletBalance !== undefined &&
+      Number.isFinite(meta.walletBalance)
+    ) {
+      c.walletBalance = round(meta.walletBalance);
+    }
   }
   saveAddress(address: Address): void {
     const c = this.client();
@@ -1146,6 +1168,28 @@ export class LaundryRepository {
       (n) => n.id === id && n.customerId === c.id,
     );
     if (n) n.isRead = true;
+  }
+  syncNotificationsFromApi(items: NotificationItem[]): void {
+    const c = this.client();
+    const others = this.state.notifications.filter(
+      (n) => n.customerId !== c.id,
+    );
+    this.state.notifications = [
+      ...items.map((item) => ({ ...item, customerId: c.id })),
+      ...others,
+    ];
+  }
+  upsertNotificationFromApi(item: NotificationItem): void {
+    const c = this.client();
+    const normalized = { ...item, customerId: c.id };
+    const index = this.state.notifications.findIndex(
+      (n) => n.id === normalized.id && n.customerId === c.id,
+    );
+    if (index >= 0) {
+      this.state.notifications[index] = normalized;
+    } else {
+      this.state.notifications.unshift(normalized);
+    }
   }
 }
 export function transact<T>(

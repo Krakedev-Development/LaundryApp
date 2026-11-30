@@ -45,9 +45,6 @@ export function useClientOrderSync(enabled: boolean): void {
       scheduler.dispose();
     };
   }, [enabled]);
-
-  // Al cerrar sesión se corta la conexión; la próxima cuenta abre la suya.
-  useEffect(() => {
-    if (!enabled) clientSocketService.disconnect();
-  }, [enabled]);
+  // La conexión la abre y la cierra AppProvider según haya sesión (también la usan las
+  // notificaciones en vivo); aquí solo se escuchan los avisos de pedidos.
 }
