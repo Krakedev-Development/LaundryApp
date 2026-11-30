@@ -257,9 +257,9 @@ test("wallet, points, memberships, billing and addresses retain independent stat
   h.run((r) => r.addWalletCredit(20));
   assert.equal(h.state.customers[0].walletBalance, 48.5);
   assert.throws(() => h.run((r) => r.addWalletCredit(-5)), /recarga/);
-  h.run((r) => r.redeemReward("rew-2"));
+  // Los puntos y los canjes vienen del servidor; el teléfono solo guarda el saldo recibido.
+  h.run((r) => r.syncPointsFromApi(1040.7));
   assert.equal(h.state.customers[0].loyaltyPoints, 1040);
-  assert.equal(h.state.loyaltyRedemptions[0].status, "Pendiente de aprobación");
   assert.equal(h.state.customers[0].walletBalance, 48.5);
   h.run((r) => r.changeMembershipPlan("Premium"));
   assert.equal(calculatePricing([shirt], [], "FIXED", "Premium").total, 6.4);

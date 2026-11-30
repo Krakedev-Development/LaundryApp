@@ -30,7 +30,6 @@ import {
   initialSlots,
   plans,
   promos,
-  rewards,
   services,
   type WeightTier,
 } from "./catalog";
@@ -1051,21 +1050,6 @@ export class LaundryRepository {
     ch.status = "PAID";
     ch.paidAt = this.stamp();
   }
-  sendChatMessage(orderId: string, text: string): void {
-    const o = this.order(orderId);
-    if (!text.trim()) throw Error("Escribe un mensaje.");
-    const session = this.state.session!;
-    const sender = this.client();
-    (this.state.chatMessages[o.id] ??= []).push({
-      id: this.id("msg"),
-      orderId,
-      senderId: sender.id,
-      senderName: sender.name,
-      senderRole: session.role,
-      text: text.trim(),
-      timestamp: this.stamp(),
-    });
-  }
   addWalletCredit(amount: number): void {
     const c = this.client();
     if (!Number.isFinite(amount) || amount <= 0 || amount > 1000)
@@ -1079,21 +1063,6 @@ export class LaundryRepository {
       reference: "Recarga Online",
       description: "Recarga a tu Billetera Laundry",
       date: this.stamp(),
-    });
-  }
-  redeemReward(rewardId: string): void {
-    const c = this.client();
-    const r = rewards.find((r) => r.id === rewardId);
-    if (!r || c.loyaltyPoints < r.pointsCost)
-      throw Error("No tienes puntos suficientes.");
-    c.loyaltyPoints -= r.pointsCost;
-    this.state.loyaltyRedemptions.unshift({
-      id: this.id("red"),
-      customerId: c.id,
-      rewardTitle: r.title,
-      pointsCost: r.pointsCost,
-      date: this.stamp(),
-      status: "Pendiente de aprobación",
     });
   }
   syncPointsFromApi(
