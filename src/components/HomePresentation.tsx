@@ -54,22 +54,23 @@ export function HomeMetric({
 }
 
 export const homeStyles = StyleSheet.create({
+  // Banner corporativo compacto: solo se muestra cuando no hay promociones.
   hero: {
     backgroundColor: "#143F73",
-    borderRadius: 18,
-    padding: 22,
-    gap: 12,
+    borderRadius: 16,
+    padding: 18,
+    gap: 10,
     borderWidth: 1,
     borderColor: "#1E5291",
     shadowColor: "#0F315A",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.22,
-    shadowRadius: 16,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    elevation: 2,
   },
   heroTitle: {
-    fontSize: 23,
-    lineHeight: 30,
+    fontSize: 21,
+    lineHeight: 28,
     fontWeight: "800",
     color: theme.colors.onPrimary,
     letterSpacing: -0.3,
@@ -89,6 +90,26 @@ export const homeStyles = StyleSheet.create({
     paddingVertical: 10,
     minHeight: 48,
   },
+  promoSection: { gap: 10 },
+  promoHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  seeAll: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: "700",
+    color: theme.colors.primary,
+  },
+  promoSkeleton: {
+    height: 148,
+    borderRadius: 16,
+    backgroundColor: theme.colors.soft,
+  },
+  // Acción principal del negocio, separada de las promociones.
+  newRequest: { minHeight: 48, borderRadius: 12 },
   charges: {
     backgroundColor: theme.colors.warningSoft,
     borderWidth: 1,

@@ -3,7 +3,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await expect(page.getByText("Ropa fresca, tiempo para ti.")).toBeVisible();
+  await expect(page.getByText("Tu solicitud activa", { exact: true })).toBeVisible();
 });
 async function account(page, target) {
   await page.getByRole("tab", { name: "Perfil", exact: true }).click();

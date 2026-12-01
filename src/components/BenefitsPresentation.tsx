@@ -4,14 +4,7 @@ import { contentTheme as theme } from "../design-system/classic";
 import { Card, Icon, Title, type IconName } from "./ui";
 
 // Visual reference: 4fa1bd3. Catalog, eligibility and transactions stay in the screen.
-export function promoTone(index: number) {
-  return index === 0
-    ? { background: theme.colors.primary, ink: theme.colors.onPrimary }
-    : {
-        background: index % 2 ? theme.colors.aqua : theme.colors.lime,
-        ink: theme.colors.dark,
-      };
-}
+// Las tarjetas de promoción viven en features/promotions.
 
 const planTones: Record<string, { ink: string; soft: string }> = {
   "plan-basic": { ink: "#6B7280", soft: "#F3F4F6" },
@@ -37,14 +30,6 @@ export const membershipTone = (idOrName: string, name = "", index?: number) => {
   }
   return planTones["plan-basic"];
 };
-
-export function PromoSurface({ index, children }: { index: number; children: ReactNode }) {
-  return (
-    <Card style={[benefitStyles.promoCard, index === 0 && benefitStyles.featured]}>
-      {children}
-    </Card>
-  );
-}
 
 export function BenefitIcon({ name }: { name: IconName }) {
   return (
@@ -75,31 +60,15 @@ export function PointsSummary({ points, children }: { points: number; children: 
 export const benefitStyles = StyleSheet.create({
   sectionTitle: { fontSize: 18, lineHeight: 25, fontWeight: "800" },
   promoGrid: { flexDirection: "row", flexWrap: "wrap", gap: 14 },
-  promoCard: {
-    flexGrow: 1,
-    flexBasis: 260,
-    minWidth: 0,
-    padding: 0,
-    gap: 0,
-    borderRadius: 18,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    shadowColor: "#0F172A",
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
+  promoListHeader: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: 12,
   },
-  featured: { flexBasis: "100%", borderColor: "#CBD5E1" },
-  promoHero: { padding: 20, gap: 10 },
-  promoHeading: { flexDirection: "row", alignItems: "center", gap: 10 },
-  promoTitle: { flex: 1, fontSize: 22, lineHeight: 29, fontWeight: "800" },
-  promoDescription: { fontSize: 14, lineHeight: 20 },
-  promoBody: { padding: 16, gap: 14, backgroundColor: theme.colors.surface },
-  conditions: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  promoListTitle: { fontSize: 17, lineHeight: 24, fontWeight: "700" },
+  promoCount: { fontSize: 13, lineHeight: 18, color: theme.colors.muted },
   conditionText: { flex: 1, fontSize: 12, lineHeight: 18 },
-  promoButton: { borderRadius: 12 },
   pointsCard: {
     backgroundColor: "#FFFBEB",
     borderRadius: 16,

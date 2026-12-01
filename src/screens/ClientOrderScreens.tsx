@@ -15,7 +15,7 @@ import { isUuid, orderService } from "../services/orders/orderService";
 import { promos } from "../domain/catalog";
 import { fetchPromotions } from "../services/catalog/catalogService";
 import { slotEnd } from "../services/slots/slotService";
-import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { Page } from "../components/Page";
 import {
   Badge,
@@ -49,11 +49,15 @@ import {
   terminalStatuses,
   type Leg,
   type Order,
+  type Promo,
 } from "../domain/models";
 import type { ScreenProps } from "../navigation/routes";
 import { useLaundryNavigation } from "../navigation/useLaundryNavigation";
 import { contentColors } from "../design-system/classic";
 import { HomeMetric, homeStyles } from "../components/HomePresentation";
+import { usePromotionNavigation } from "../features/promotions/model/usePromotionNavigation";
+import { PromotionCarousel } from "../features/promotions/ui/PromotionCarousel";
+import { PromotionDetailsSheet } from "../features/promotions/ui/PromotionDetailsSheet";
 import { perPound } from "../components/WeightServiceCard";
 import { useServerOrderRefresh } from "../features/orders/model/useServerOrderRefresh";
 import { ServerHandoffCode } from "../components/ServerHandoffCode";
@@ -73,6 +77,10 @@ export function ClientHomeScreen() {
   const navigation = useLaundryNavigation();
   const { state, execute } = useApp();
   const [homePromos, setHomePromos] = useState(() => promos);
+  // Con promociones en caché se muestran de inmediato; si no, un marcador hasta la respuesta.
+  const [promosLoaded, setPromosLoaded] = useState(() => promos.length > 0);
+  const [promoDetail, setPromoDetail] = useState<Promo | null>(null);
+  const { startWithPromotion, showAllPromotions } = usePromotionNavigation();
   useEffect(() => {
     let active = true;
     void orderService
@@ -84,11 +92,15 @@ export function ClientHomeScreen() {
       .catch(() => {
         // Fallback to local state orders
       });
+    // Si la consulta falla, el servicio devuelve la caché o una lista vacía: el Home no se bloquea.
     void fetchPromotions()
       .then((list) => {
         if (active) setHomePromos(list);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) setPromosLoaded(true);
+      });
     return () => {
       active = false;
     };
@@ -99,24 +111,58 @@ export function ClientHomeScreen() {
   const charges = state.customerCharges.filter(
     (ch) => ch.customerId === c.id && ch.status === "PENDING",
   );
+  const canRequest = charges.length === 0;
+  const newRequest = () => navigation.navigate("ClientNewOrderWizard");
+  const hasPromos = homePromos.length > 0;
   return (
     <Page>
-      <Card style={homeStyles.hero}>
-        <Text style={[ui.title, homeStyles.heroTitle]}>
-          Ropa fresca, tiempo para ti.
-        </Text>
-        <Body muted style={homeStyles.heroBody}>
-          Agenda tu servicio y sigue cada etapa de tus prendas.
-        </Body>
-        {charges.length === 0 && (
-          <Button
-            label="Nueva solicitud"
-            icon="add-circle-outline"
-            style={homeStyles.heroAction}
-            onPress={() => navigation.navigate("ClientNewOrderWizard")}
-          />
-        )}
-      </Card>
+      {hasPromos ? (
+        <View style={homeStyles.promoSection}>
+          <View style={homeStyles.promoHeader}>
+            <Title style={homeStyles.sectionTitle}>Promociones para ti</Title>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Ver todas las promociones"
+              hitSlop={12}
+              onPress={showAllPromotions}
+            >
+              <Text style={homeStyles.seeAll}>Ver todas</Text>
+            </Pressable>
+          </View>
+          <PromotionCarousel promos={homePromos} onPress={setPromoDetail} />
+        </View>
+      ) : promosLoaded ? (
+        // Sin promociones: banner corporativo compacto con la acción de nueva solicitud.
+        <Card style={homeStyles.hero}>
+          <Text style={[ui.title, homeStyles.heroTitle]}>
+            Ropa fresca, tiempo para ti.
+          </Text>
+          <Body muted style={homeStyles.heroBody}>
+            Agenda tu servicio y sigue cada etapa de tus prendas.
+          </Body>
+          {canRequest && (
+            <Button
+              label="Nueva solicitud"
+              icon="add-circle-outline"
+              style={homeStyles.heroAction}
+              onPress={newRequest}
+            />
+          )}
+        </Card>
+      ) : (
+        <View
+          style={homeStyles.promoSkeleton}
+          accessibilityLabel="Cargando promociones"
+        />
+      )}
+      {(hasPromos || !promosLoaded) && canRequest && (
+        <Button
+          label="Nueva solicitud"
+          icon="add"
+          style={homeStyles.newRequest}
+          onPress={newRequest}
+        />
+      )}
       {charges.length > 0 && (
         <Card style={homeStyles.charges}>
           <Icon name="alert-circle-outline" color={contentColors.warning} />
@@ -151,135 +197,6 @@ export function ClientHomeScreen() {
           onPress={() => navigation.navigate("ClientBenefits")}
         />
       </Card>
-      {homePromos.length > 0 && (
-        <View style={{ gap: 10 }}>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <Title style={homeStyles.sectionTitle}>Promociones para ti</Title>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => navigation.navigate("ClientBenefits")}
-            >
-              <Text
-                style={{
-                  fontSize: 13,
-                  fontWeight: "600",
-                  color: contentColors.primary,
-                }}
-              >
-                Ver todas
-              </Text>
-            </Pressable>
-          </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 12, paddingVertical: 2 }}
-          >
-            {homePromos.map((promo) => {
-              const badgeText =
-                promo.discountPercent > 0
-                  ? `${promo.discountPercent}% OFF`
-                  : `${money(promo.fixedDiscount)} OFF`;
-              return (
-                <Pressable
-                  key={promo.code}
-                  accessibilityRole="button"
-                  onPress={() =>
-                    navigation.navigate("ClientNewOrderWizard", {
-                      promoCode: promo.code,
-                    })
-                  }
-                  style={{
-                    width: 248,
-                    borderRadius: 16,
-                    backgroundColor: "#FFFFFF",
-                    borderWidth: 1,
-                    borderColor: "#E2E8F0",
-                    overflow: "hidden",
-                  }}
-                >
-                  {promo.imageUrl ? (
-                    <Image
-                      source={{ uri: promo.imageUrl }}
-                      resizeMode="cover"
-                      style={{ width: "100%", height: 118 }}
-                    />
-                  ) : (
-                    <View
-                      style={{
-                        height: 82,
-                        backgroundColor: "#EFF6FF",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        paddingHorizontal: 14,
-                      }}
-                    >
-                      <Text
-                        style={{
-                          fontSize: 20,
-                          fontWeight: "800",
-                          color: "#143F73",
-                        }}
-                      >
-                        {badgeText}
-                      </Text>
-                    </View>
-                  )}
-                  <View style={{ padding: 12, gap: 4 }}>
-                    <View
-                      style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: 8,
-                      }}
-                    >
-                      <Text
-                        numberOfLines={1}
-                        style={{
-                          flex: 1,
-                          fontSize: 14,
-                          fontWeight: "700",
-                          color: "#0F172A",
-                        }}
-                      >
-                        {promo.name || promo.code}
-                      </Text>
-                      <Badge>{badgeText}</Badge>
-                    </View>
-                    <Text
-                      numberOfLines={2}
-                      style={{
-                        fontSize: 12,
-                        lineHeight: 17,
-                        color: "#64748B",
-                      }}
-                    >
-                      {promo.description}
-                    </Text>
-                    <Text
-                      style={{
-                        marginTop: 4,
-                        fontSize: 12,
-                        fontWeight: "700",
-                        color: contentColors.primary,
-                      }}
-                    >
-                      Cupón {promo.code} · Usar ahora →
-                    </Text>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-      )}
       <Title style={homeStyles.sectionTitle}>Tu solicitud activa</Title>
       {active ? (
         <OrderCard
@@ -300,6 +217,11 @@ export function ClientHomeScreen() {
         secondary
         style={homeStyles.allOrders}
         onPress={() => navigation.navigate("ClientOrders")}
+      />
+      <PromotionDetailsSheet
+        promo={promoDetail}
+        onClose={() => setPromoDetail(null)}
+        onUse={startWithPromotion}
       />
     </Page>
   );
