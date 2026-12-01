@@ -37,7 +37,7 @@ export function PromotionCard({
         onPress={() => onDetail(promo)}
         style={({ pressed }) => pressed && { opacity: 0.92 }}
       >
-        <PromotionImage uri={promo.imageUrl} style={styles.image} iconSize={32} />
+        <PromotionImage uri={promo.imageUrl} crop={promo.imageCrops?.card} style={styles.image} iconSize={32} />
         <View style={styles.info}>
           {promo.name ? <Text style={styles.name}>{promo.name}</Text> : null}
           <Text style={styles.benefit}>{promoBenefit(promo)}</Text>

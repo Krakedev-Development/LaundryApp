@@ -43,7 +43,7 @@ export function PromotionDetailsSheet({
     >
       {promo ? (
         <>
-          <PromotionImage uri={promo.imageUrl} style={styles.image} iconSize={36} />
+          <PromotionImage uri={promo.imageUrl} crop={promo.imageCrops?.detail} style={styles.image} iconSize={36} />
           <View style={styles.heading}>
             {promo.name ? <Text style={styles.name}>{promo.name}</Text> : null}
             <Text style={styles.benefit}>{promoBenefit(promo)}</Text>

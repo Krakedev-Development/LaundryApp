@@ -68,7 +68,7 @@ export function PromotionBanner({
           <Icon name="arrow-forward" size={14} color={contentColors.primary} />
         </View>
       </View>
-      <PromotionImage uri={promo.imageUrl} style={styles.image} />
+      <PromotionImage uri={promo.imageUrl} crop={promo.imageCrops?.banner} style={styles.image} />
     </Pressable>
   );
 }

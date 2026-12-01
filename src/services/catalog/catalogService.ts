@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { parseImageCrop } from "../../features/promotions/model/imageCrop";
 import {
   fallbackExtras,
   fallbackFacilities,
@@ -109,6 +110,7 @@ interface BackendPromo {
   isPersonal?: boolean;
   imageUrl?: string | null;
   hasImage?: boolean;
+  imageCrops?: Record<string, unknown> | null;
   active?: boolean;
 }
 
@@ -345,6 +347,13 @@ function mapPromo(raw: BackendPromo): Promo {
     maxUsesPerCustomer: raw.maxUsesPerCustomer ?? null,
     isPersonal: Boolean(raw.isPersonal),
     imageUrl: resolvePromoMediaUrl(raw.imageUrl),
+    imageCrops: raw.imageCrops
+      ? {
+          banner: parseImageCrop(raw.imageCrops.banner),
+          card: parseImageCrop(raw.imageCrops.card),
+          detail: parseImageCrop(raw.imageCrops.detail),
+        }
+      : undefined,
   };
 }
 

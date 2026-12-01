@@ -111,8 +111,6 @@ export function ClientHomeScreen() {
   const charges = state.customerCharges.filter(
     (ch) => ch.customerId === c.id && ch.status === "PENDING",
   );
-  const canRequest = charges.length === 0;
-  const newRequest = () => navigation.navigate("ClientNewOrderWizard");
   const hasPromos = homePromos.length > 0;
   return (
     <Page>
@@ -132,7 +130,7 @@ export function ClientHomeScreen() {
           <PromotionCarousel promos={homePromos} onPress={setPromoDetail} />
         </View>
       ) : promosLoaded ? (
-        // Sin promociones: banner corporativo compacto con la acción de nueva solicitud.
+        // Sin promociones: banner corporativo compacto.
         <Card style={homeStyles.hero}>
           <Text style={[ui.title, homeStyles.heroTitle]}>
             Ropa fresca, tiempo para ti.
@@ -140,27 +138,11 @@ export function ClientHomeScreen() {
           <Body muted style={homeStyles.heroBody}>
             Agenda tu servicio y sigue cada etapa de tus prendas.
           </Body>
-          {canRequest && (
-            <Button
-              label="Nueva solicitud"
-              icon="add-circle-outline"
-              style={homeStyles.heroAction}
-              onPress={newRequest}
-            />
-          )}
         </Card>
       ) : (
         <View
           style={homeStyles.promoSkeleton}
           accessibilityLabel="Cargando promociones"
-        />
-      )}
-      {(hasPromos || !promosLoaded) && canRequest && (
-        <Button
-          label="Nueva solicitud"
-          icon="add"
-          style={homeStyles.newRequest}
-          onPress={newRequest}
         />
       )}
       {charges.length > 0 && (
