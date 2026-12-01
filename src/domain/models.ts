@@ -336,6 +336,15 @@ export interface Promo {
   firstOrderOnly?: boolean;
   maxUsesPerCustomer?: number | null;
   isPersonal?: boolean;
+  imageUrl?: string | null;
+  /** Encuadre de la imagen en cada lugar de la app; sin encuadre se centra. */
+  imageCrops?: { banner?: PromoImageCrop; card?: PromoImageCrop; detail?: PromoImageCrop };
+}
+/** Zoom (1..4) y centro visible (0..1) de la imagen promocional en un formato. */
+export interface PromoImageCrop {
+  zoom: number;
+  cx: number;
+  cy: number;
 }
 export interface MembershipPlan {
   id: string;

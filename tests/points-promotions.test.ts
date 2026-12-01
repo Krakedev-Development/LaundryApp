@@ -9,7 +9,11 @@ import {
   clearAuthSession,
   saveAuthSession,
 } from "../src/services/auth/authService";
-import { validatePromotion } from "../src/services/catalog/catalogService";
+import {
+  fetchPromotions,
+  resolvePromoMediaUrl,
+  validatePromotion,
+} from "../src/services/catalog/catalogService";
 import { pointsService } from "../src/services/points/pointsService";
 
 test("pointsService y validatePromotion sincronizan saldo, canjes con cupón/crédito y validación real", async () => {
@@ -147,5 +151,45 @@ test("pointsService y validatePromotion sincronizan saldo, canjes con cupón/cr�
   } finally {
     globalThis.fetch = originalFetch;
     await clearAuthSession();
+  }
+});
+
+test("fetchPromotions resuelve imageUrl relativa del servidor para el carrusel de inicio", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify([
+          {
+            id: "pr-img-1",
+            code: "BANNER15",
+            name: "Promo Banner",
+            description: "15% con foto",
+            discountType: "PERCENTAGE",
+            discountValue: "15",
+            imageUrl: "/api/v1/catalog/promotions/pr-img-1/image?v=123",
+            hasImage: true,
+            active: true,
+          },
+          {
+            id: "pr-noimg-2",
+            code: "TEXT10",
+            discountType: "FIXED",
+            discountValue: "5",
+            imageUrl: null,
+            hasImage: false,
+            active: true,
+          },
+        ]),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      )) as typeof fetch;
+
+    const list = await fetchPromotions("tok-promo");
+    assert.equal(list.length, 2);
+    assert.ok(list[0].imageUrl?.endsWith("/api/v1/catalog/promotions/pr-img-1/image?v=123"));
+    assert.equal(list[1].imageUrl, null);
+    assert.equal(resolvePromoMediaUrl(null), null);
+  } finally {
+    globalThis.fetch = originalFetch;
   }
 });

@@ -3,7 +3,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await expect(page.getByText("Ropa fresca, tiempo para ti.")).toBeVisible();
+  await expect(page.getByText("Tu solicitud activa", { exact: true })).toBeVisible();
 });
 async function slot(page) {
   await page
@@ -66,7 +66,7 @@ test("client sections preserve filters and the bottom bar while switching tabs",
   await page.getByRole("button", { name: "Cerrar panel", exact: true }).click();
   for (let i = 0; i < 2; i++) {
     await page.getByRole("tab", { name: "Inicio", exact: true }).click();
-    await expect(page.getByText("Ropa fresca, tiempo para ti.")).toBeVisible();
+    await expect(page.getByText("Tu solicitud activa", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Cerrar panel", exact: true }),
     ).not.toBeVisible();
@@ -95,7 +95,7 @@ test("returning from tracking reuses the order detail and back returns to its or
     page.getByRole("heading", { name: "Detalle de solicitud", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Atrás", exact: true }).click();
-  await expect(page.getByText("Ropa fresca, tiempo para ti.")).toBeVisible();
+  await expect(page.getByText("Tu solicitud activa", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Atrás", exact: true }),
   ).not.toBeVisible();

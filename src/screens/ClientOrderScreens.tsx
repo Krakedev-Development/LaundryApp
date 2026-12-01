@@ -12,8 +12,10 @@ import {
 } from "../components/overlay/OverlayPortal";
 import { useEffect, useState } from "react";
 import { isUuid, orderService } from "../services/orders/orderService";
+import { promos } from "../domain/catalog";
+import { fetchPromotions } from "../services/catalog/catalogService";
 import { slotEnd } from "../services/slots/slotService";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { Page } from "../components/Page";
 import {
   Badge,
@@ -47,11 +49,15 @@ import {
   terminalStatuses,
   type Leg,
   type Order,
+  type Promo,
 } from "../domain/models";
 import type { ScreenProps } from "../navigation/routes";
 import { useLaundryNavigation } from "../navigation/useLaundryNavigation";
 import { contentColors } from "../design-system/classic";
 import { HomeMetric, homeStyles } from "../components/HomePresentation";
+import { usePromotionNavigation } from "../features/promotions/model/usePromotionNavigation";
+import { PromotionCarousel } from "../features/promotions/ui/PromotionCarousel";
+import { PromotionDetailsSheet } from "../features/promotions/ui/PromotionDetailsSheet";
 import { perPound } from "../components/WeightServiceCard";
 import { useServerOrderRefresh } from "../features/orders/model/useServerOrderRefresh";
 import { ServerHandoffCode } from "../components/ServerHandoffCode";
@@ -70,6 +76,11 @@ const CANCEL_REASONS = [
 export function ClientHomeScreen() {
   const navigation = useLaundryNavigation();
   const { state, execute } = useApp();
+  const [homePromos, setHomePromos] = useState(() => promos);
+  // Con promociones en caché se muestran de inmediato; si no, un marcador hasta la respuesta.
+  const [promosLoaded, setPromosLoaded] = useState(() => promos.length > 0);
+  const [promoDetail, setPromoDetail] = useState<Promo | null>(null);
+  const { startWithPromotion, showAllPromotions } = usePromotionNavigation();
   useEffect(() => {
     let active = true;
     void orderService
@@ -81,6 +92,15 @@ export function ClientHomeScreen() {
       .catch(() => {
         // Fallback to local state orders
       });
+    // Si la consulta falla, el servicio devuelve la caché o una lista vacía: el Home no se bloquea.
+    void fetchPromotions()
+      .then((list) => {
+        if (active) setHomePromos(list);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setPromosLoaded(true);
+      });
     return () => {
       active = false;
     };
@@ -91,24 +111,40 @@ export function ClientHomeScreen() {
   const charges = state.customerCharges.filter(
     (ch) => ch.customerId === c.id && ch.status === "PENDING",
   );
+  const hasPromos = homePromos.length > 0;
   return (
     <Page>
-      <Card style={homeStyles.hero}>
-        <Text style={[ui.title, homeStyles.heroTitle]}>
-          Ropa fresca, tiempo para ti.
-        </Text>
-        <Body muted style={homeStyles.heroBody}>
-          Agenda tu servicio y sigue cada etapa de tus prendas.
-        </Body>
-        {charges.length === 0 && (
-          <Button
-            label="Nueva solicitud"
-            icon="add-circle-outline"
-            style={homeStyles.heroAction}
-            onPress={() => navigation.navigate("ClientNewOrderWizard")}
-          />
-        )}
-      </Card>
+      {hasPromos ? (
+        <View style={homeStyles.promoSection}>
+          <View style={homeStyles.promoHeader}>
+            <Title style={homeStyles.sectionTitle}>Promociones para ti</Title>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Ver todas las promociones"
+              hitSlop={12}
+              onPress={showAllPromotions}
+            >
+              <Text style={homeStyles.seeAll}>Ver todas</Text>
+            </Pressable>
+          </View>
+          <PromotionCarousel promos={homePromos} onPress={setPromoDetail} />
+        </View>
+      ) : promosLoaded ? (
+        // Sin promociones: banner corporativo compacto.
+        <Card style={homeStyles.hero}>
+          <Text style={[ui.title, homeStyles.heroTitle]}>
+            Ropa fresca, tiempo para ti.
+          </Text>
+          <Body muted style={homeStyles.heroBody}>
+            Agenda tu servicio y sigue cada etapa de tus prendas.
+          </Body>
+        </Card>
+      ) : (
+        <View
+          style={homeStyles.promoSkeleton}
+          accessibilityLabel="Cargando promociones"
+        />
+      )}
       {charges.length > 0 && (
         <Card style={homeStyles.charges}>
           <Icon name="alert-circle-outline" color={contentColors.warning} />
@@ -163,6 +199,11 @@ export function ClientHomeScreen() {
         secondary
         style={homeStyles.allOrders}
         onPress={() => navigation.navigate("ClientOrders")}
+      />
+      <PromotionDetailsSheet
+        promo={promoDetail}
+        onClose={() => setPromoDetail(null)}
+        onUse={startWithPromotion}
       />
     </Page>
   );

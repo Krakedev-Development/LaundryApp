@@ -1,14 +1,12 @@
 import { SegmentedControl } from "../components/presentation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { Page } from "../components/Page";
 import {
   BenefitIcon,
   PointsSummary,
-  PromoSurface,
   benefitStyles,
   membershipTone,
-  promoTone,
 } from "../components/BenefitsPresentation";
 import {
   ProfileHero,
@@ -22,6 +20,7 @@ import {
   Body,
   Button,
   Card,
+  Empty,
   Icon,
   Title,
   useAction,
@@ -42,6 +41,13 @@ import {
   type Promo,
 } from "../domain/models";
 import { useLaundryNavigation } from "../navigation/useLaundryNavigation";
+import { useFocusEffect } from "@react-navigation/native";
+import {
+  takeRequestedBenefitsTab,
+  usePromotionNavigation,
+} from "../features/promotions/model/usePromotionNavigation";
+import { PromotionCard } from "../features/promotions/ui/PromotionCard";
+import { PromotionDetailsSheet } from "../features/promotions/ui/PromotionDetailsSheet";
 import {
   membershipService,
   type CurrentMembershipResponse,
@@ -137,6 +143,15 @@ export function BenefitsScreen() {
   const c = currentCustomer(state);
   const a = useAction();
   const [tab, setTab] = useState("Promociones");
+  const [promoDetail, setPromoDetail] = useState<Promo | null>(null);
+  const { startWithPromotion } = usePromotionNavigation();
+  // "Ver todas" desde el Home abre directamente Promociones.
+  useFocusEffect(
+    useCallback(() => {
+      const requested = takeRequestedBenefitsTab();
+      if (requested) setTab(requested);
+    }, []),
+  );
   const [catalogPromos, setCatalogPromos] = useState<Promo[]>(() => [
       ...promos,
     ]),
@@ -210,63 +225,36 @@ export function BenefitsScreen() {
       {a.feedback}
       {tab === "Promociones" && (
         <>
-          <Title style={benefitStyles.sectionTitle}>Promociones</Title>
+          {catalogPromos.length === 0 ? (
+            <Empty
+              title="Sin promociones por ahora"
+              text="No tienes promociones disponibles en este momento. Te avisaremos cuando haya una nueva."
+            />
+          ) : (
+            <View style={benefitStyles.promoListHeader}>
+              <Title style={benefitStyles.promoListTitle}>Disponibles para ti</Title>
+              <Text style={benefitStyles.promoCount}>
+                {catalogPromos.length === 1
+                  ? "1 promoción"
+                  : `${catalogPromos.length} promociones`}
+              </Text>
+            </View>
+          )}
           <View style={benefitStyles.promoGrid}>
-            {catalogPromos.map((p, index) => (
-              <PromoSurface key={p.code} index={index}>
-                <View
-                  style={[
-                    benefitStyles.promoHero,
-                    { backgroundColor: promoTone(index).background },
-                  ]}
-                >
-                  <View style={benefitStyles.promoHeading}>
-                    <Icon
-                      name="pricetag-outline"
-                      color={promoTone(index).ink}
-                    />
-                    <Title
-                      style={[
-                        benefitStyles.promoTitle,
-                        { color: promoTone(index).ink },
-                      ]}
-                    >
-                      {p.code}
-                    </Title>
-                  </View>
-                  <Body
-                    style={[
-                      benefitStyles.promoDescription,
-                      { color: promoTone(index).ink },
-                    ]}
-                  >
-                    {p.description}
-                  </Body>
-                </View>
-                <View style={benefitStyles.promoBody}>
-                  <View style={benefitStyles.conditions}>
-                    <Icon name="information-circle-outline" size={18} />
-                    <Body muted style={benefitStyles.conditionText}>
-                      {p.isPersonal ? "Cupón personal · " : ""}
-                      {p.firstOrderOnly ? "Solo primera orden · " : ""}
-                      Mínimo {money(p.minOrderAmount)} · Válido hasta{" "}
-                      {p.validUntil}
-                    </Body>
-                  </View>
-                  <Button
-                    label={`Usar ${p.code}`}
-                    icon="arrow-forward"
-                    style={benefitStyles.promoButton}
-                    onPress={() =>
-                      navigation.navigate("ClientNewOrderWizard", {
-                        promoCode: p.code,
-                      })
-                    }
-                  />
-                </View>
-              </PromoSurface>
+            {catalogPromos.map((p) => (
+              <PromotionCard
+                key={p.code}
+                promo={p}
+                onDetail={setPromoDetail}
+                onUse={startWithPromotion}
+              />
             ))}
           </View>
+          <PromotionDetailsSheet
+            promo={promoDetail}
+            onClose={() => setPromoDetail(null)}
+            onUse={startWithPromotion}
+          />
         </>
       )}
       {tab === "Recompensas" && (

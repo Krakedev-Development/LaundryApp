@@ -44,6 +44,26 @@ export function AppNavigation() {
         navigationRef.navigate("Chat", { orderId: data.orderId });
         return;
       }
+      if (data.type === "PROMO") {
+        const promoCode =
+          typeof (data as { promoCode?: unknown }).promoCode === "string"
+            ? (data as { promoCode: string }).promoCode
+            : undefined;
+        if (promoCode) {
+          navigationRef.navigate("ClientNewOrderWizard", { promoCode });
+        } else {
+          navigationRef.navigate("ClientTabs", { screen: "ClientBenefits" });
+        }
+        return;
+      }
+      if (data.type === "WALLET") {
+        navigationRef.navigate("ClientWallet");
+        return;
+      }
+      if (data.type === "MEMBERSHIP") {
+        navigationRef.navigate("ClientTabs", { screen: "ClientBenefits" });
+        return;
+      }
       if (data.orderId) {
         navigationRef.navigate("ClientOrderDetail", { orderId: data.orderId });
         return;
