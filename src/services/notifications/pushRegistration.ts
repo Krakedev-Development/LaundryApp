@@ -60,6 +60,11 @@ export async function registerForPushNotificationsAsync(): Promise<
         importance: Notifications.AndroidImportance.HIGH,
         sound: "default",
       });
+      await Notifications.setNotificationChannelAsync("promotions", {
+        name: "Promociones",
+        importance: Notifications.AndroidImportance.HIGH,
+        sound: "default",
+      });
     }
 
     const existing = await Notifications.getPermissionsAsync();

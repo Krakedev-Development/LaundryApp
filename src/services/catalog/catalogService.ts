@@ -21,7 +21,7 @@ import type {
   OrderExtra,
   Promo,
 } from "../../domain/models";
-import { apiClient } from "../api/apiClient";
+import { API_BASE_URL, apiClient } from "../api/apiClient";
 import { getStoredAuthSession } from "../auth/authService";
 import { withSession } from "../auth/withSession";
 
@@ -107,7 +107,16 @@ interface BackendPromo {
   firstOrderOnly?: boolean;
   maxUsesPerCustomer?: number | null;
   isPersonal?: boolean;
+  imageUrl?: string | null;
+  hasImage?: boolean;
   active?: boolean;
+}
+
+export function resolvePromoMediaUrl(path?: string | null): string | null {
+  if (!path) return null;
+  if (/^https?:\/\//i.test(path)) return path;
+  const origin = API_BASE_URL.replace(/\/api\/v1\/?$/i, "").replace(/\/+$/, "");
+  return `${origin}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
 interface BackendReward {
@@ -335,6 +344,7 @@ function mapPromo(raw: BackendPromo): Promo {
     firstOrderOnly: Boolean(raw.firstOrderOnly),
     maxUsesPerCustomer: raw.maxUsesPerCustomer ?? null,
     isPersonal: Boolean(raw.isPersonal),
+    imageUrl: resolvePromoMediaUrl(raw.imageUrl),
   };
 }
 

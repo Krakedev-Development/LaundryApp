@@ -31,6 +31,16 @@ const notificationTones: Record<
     color: "#10B981",
     background: "#D1FAE5",
   },
+  WALLET: {
+    icon: "wallet-outline",
+    color: "#059669",
+    background: "#D1FAE5",
+  },
+  MEMBERSHIP: {
+    icon: "ribbon-outline",
+    color: "#7C3AED",
+    background: "#EDE9FE",
+  },
   PROMO: { icon: "pricetag-outline", color: "#F59E0B", background: "#FEF3C7" },
   PROMOCION: {
     icon: "pricetag-outline",

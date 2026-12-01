@@ -336,6 +336,7 @@ export interface Promo {
   firstOrderOnly?: boolean;
   maxUsesPerCustomer?: number | null;
   isPersonal?: boolean;
+  imageUrl?: string | null;
 }
 export interface MembershipPlan {
   id: string;

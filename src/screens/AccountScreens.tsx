@@ -1,6 +1,6 @@
 import { SegmentedControl } from "../components/presentation";
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 import { Page } from "../components/Page";
 import {
   BenefitIcon,
@@ -214,6 +214,13 @@ export function BenefitsScreen() {
           <View style={benefitStyles.promoGrid}>
             {catalogPromos.map((p, index) => (
               <PromoSurface key={p.code} index={index}>
+                {p.imageUrl ? (
+                  <Image
+                    source={{ uri: p.imageUrl }}
+                    resizeMode="cover"
+                    style={{ width: "100%", height: 140 }}
+                  />
+                ) : null}
                 <View
                   style={[
                     benefitStyles.promoHero,

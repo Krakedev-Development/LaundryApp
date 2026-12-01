@@ -12,8 +12,10 @@ import {
 } from "../components/overlay/OverlayPortal";
 import { useEffect, useState } from "react";
 import { isUuid, orderService } from "../services/orders/orderService";
+import { promos } from "../domain/catalog";
+import { fetchPromotions } from "../services/catalog/catalogService";
 import { slotEnd } from "../services/slots/slotService";
-import { Text, View } from "react-native";
+import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { Page } from "../components/Page";
 import {
   Badge,
@@ -70,6 +72,7 @@ const CANCEL_REASONS = [
 export function ClientHomeScreen() {
   const navigation = useLaundryNavigation();
   const { state, execute } = useApp();
+  const [homePromos, setHomePromos] = useState(() => promos);
   useEffect(() => {
     let active = true;
     void orderService
@@ -81,6 +84,11 @@ export function ClientHomeScreen() {
       .catch(() => {
         // Fallback to local state orders
       });
+    void fetchPromotions()
+      .then((list) => {
+        if (active) setHomePromos(list);
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -143,6 +151,135 @@ export function ClientHomeScreen() {
           onPress={() => navigation.navigate("ClientBenefits")}
         />
       </Card>
+      {homePromos.length > 0 && (
+        <View style={{ gap: 10 }}>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <Title style={homeStyles.sectionTitle}>Promociones para ti</Title>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => navigation.navigate("ClientBenefits")}
+            >
+              <Text
+                style={{
+                  fontSize: 13,
+                  fontWeight: "600",
+                  color: contentColors.primary,
+                }}
+              >
+                Ver todas
+              </Text>
+            </Pressable>
+          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 12, paddingVertical: 2 }}
+          >
+            {homePromos.map((promo) => {
+              const badgeText =
+                promo.discountPercent > 0
+                  ? `${promo.discountPercent}% OFF`
+                  : `${money(promo.fixedDiscount)} OFF`;
+              return (
+                <Pressable
+                  key={promo.code}
+                  accessibilityRole="button"
+                  onPress={() =>
+                    navigation.navigate("ClientNewOrderWizard", {
+                      promoCode: promo.code,
+                    })
+                  }
+                  style={{
+                    width: 248,
+                    borderRadius: 16,
+                    backgroundColor: "#FFFFFF",
+                    borderWidth: 1,
+                    borderColor: "#E2E8F0",
+                    overflow: "hidden",
+                  }}
+                >
+                  {promo.imageUrl ? (
+                    <Image
+                      source={{ uri: promo.imageUrl }}
+                      resizeMode="cover"
+                      style={{ width: "100%", height: 118 }}
+                    />
+                  ) : (
+                    <View
+                      style={{
+                        height: 82,
+                        backgroundColor: "#EFF6FF",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        paddingHorizontal: 14,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 20,
+                          fontWeight: "800",
+                          color: "#143F73",
+                        }}
+                      >
+                        {badgeText}
+                      </Text>
+                    </View>
+                  )}
+                  <View style={{ padding: 12, gap: 4 }}>
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 8,
+                      }}
+                    >
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          flex: 1,
+                          fontSize: 14,
+                          fontWeight: "700",
+                          color: "#0F172A",
+                        }}
+                      >
+                        {promo.name || promo.code}
+                      </Text>
+                      <Badge>{badgeText}</Badge>
+                    </View>
+                    <Text
+                      numberOfLines={2}
+                      style={{
+                        fontSize: 12,
+                        lineHeight: 17,
+                        color: "#64748B",
+                      }}
+                    >
+                      {promo.description}
+                    </Text>
+                    <Text
+                      style={{
+                        marginTop: 4,
+                        fontSize: 12,
+                        fontWeight: "700",
+                        color: contentColors.primary,
+                      }}
+                    >
+                      Cupón {promo.code} · Usar ahora →
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      )}
       <Title style={homeStyles.sectionTitle}>Tu solicitud activa</Title>
       {active ? (
         <OrderCard
