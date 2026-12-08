@@ -10,12 +10,7 @@ import {
   slotService,
   type BackendSlot,
 } from "../services/slots/slotService";
-import {
-  currentCustomer,
-  slotContext,
-  slotRange,
-  today,
-} from "../domain/repository";
+import { currentCustomer, slotRange } from "../domain/repository";
 import type { Facility, Leg, TimeSlot } from "../domain/models";
 import { Badge, Body, Button, Card, Choice, Title } from "./ui";
 import { SegmentedControl } from "./presentation";
@@ -53,9 +48,9 @@ export function FulfillmentPicker({
     nav = useLaundryNavigation();
   const [panel, setPanel] = useState<"place" | "time">();
   const [branches, setBranches] = useState<Facility[]>(() => [...facilities]);
-  // null = el servidor aún no respondió (o no hay conexión): solo entonces se usa la agenda
-  // guardada. Una lista vacía del servidor significa que de verdad no hay franjas.
-  const [backendSlots, setBackendSlots] = useState<BackendSlot[] | null>(null);
+  const [backendSlots, setBackendSlots] = useState<BackendSlot[]>([]);
+  const [slotsError, setSlotsError] = useState(false);
+  const [reloadSlots, setReloadSlots] = useState(0);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [slotNotice, setSlotNotice] = useState("");
   const latest = useRef({ value, onChange });
@@ -79,6 +74,9 @@ export function FulfillmentPicker({
           ? "DRIVER_DELIVERY"
           : "FACILITY_PICKUP";
     setLoadingSlots(true);
+    setBackendSlots([]);
+    setSlotsError(false);
+    setSlotNotice("");
     // Se piden también las completas para mostrarlas como tales; se vuelve a pedir cada vez
     // que se abre la hoja para reflejar los cupos que otros clientes reservaron.
     void slotService
@@ -102,7 +100,7 @@ export function FulfillmentPicker({
         }
       })
       .catch(() => {
-        // Sin conexión: se mantiene la última agenda conocida.
+        if (active) setSlotsError(true);
       })
       .finally(() => {
         if (active) setLoadingSlots(false);
@@ -110,21 +108,16 @@ export function FulfillmentPicker({
     return () => {
       active = false;
     };
-  }, [leg, value.method, facilityFilter, timeOpen]);
+  }, [leg, value.method, facilityFilter, timeOpen, reloadSlots]);
 
   type PickerSlot = TimeSlot & { backendFacilityId?: string };
   const isUpcoming = (slot: TimeSlot) =>
     new Date(`${slot.date}T${slot.endTime}:00-05:00`).getTime() > Date.now();
-  const slots: PickerSlot[] = (
-    backendSlots
-      ? backendSlots.map((bs) => ({
-          ...mapBackendSlotToTimeSlot(bs),
-          backendFacilityId: bs.facilityId,
-        }))
-      : state.timeSlots.filter(
-          (s) => s.context === slotContext(leg, value.method) && s.date >= today(),
-        )
-  )
+  const slots: PickerSlot[] = backendSlots
+    .map((bs) => ({
+      ...mapBackendSlotToTimeSlot(bs),
+      backendFacilityId: bs.facilityId,
+    }))
     .filter((s) => s.active && isUpcoming(s))
     .filter((s) => !notBefore || `${s.date} ${s.startTime}` >= `${notBefore.date} ${notBefore.time}`);
   // Las fechas con franjas aparecen aunque estén completas: el cliente ve que ese día no hay cupo.
@@ -362,7 +355,13 @@ export function FulfillmentPicker({
             );
           })}
         {!slots.length && loadingSlots && <Body muted>Cargando horarios...</Body>}
-        {!slots.length && !loadingSlots && (
+        {slotsError && !loadingSlots && (
+          <View accessibilityRole="alert" style={{ gap: 12 }}>
+            <Body>No se pudieron consultar los horarios. Revisa tu conexión e intenta de nuevo.</Body>
+            <Button label="Reintentar" secondary onPress={() => setReloadSlots((n) => n + 1)} />
+          </View>
+        )}
+        {!slots.length && !loadingSlots && !slotsError && (
           <Body>No hay horarios disponibles para este tramo.</Body>
         )}
         {!!slots.length && !slots.some((s) => freeSeats(s) > 0) && (

@@ -85,6 +85,7 @@ test("pointsService y validatePromotion sincronizan saldo, canjes con cupón/cr�
               pointsCost: 150,
               status: "APPROVED",
               generatedPromoCode: "CANJE-ABCD1234",
+              couponStatus: "USED",
               walletCreditAmount: null,
               createdAt: "2026-11-27T01:05:00Z",
               reward: { title: "Cupón $4", fulfillmentType: "PROMO_COUPON" },
@@ -137,6 +138,16 @@ test("pointsService y validatePromotion sincronizan saldo, canjes con cupón/cr�
     assert.equal(currentCustomer(repo.state).loyaltyPoints, 200);
     assert.equal(repo.state.loyaltyRedemptions[0].generatedPromoCode, "CANJE-ABCD1234");
     assert.equal(repo.state.loyaltyRedemptions[0].status, "Aprobado");
+    assert.equal(repo.state.loyaltyRedemptions[0].customerId, currentCustomer(repo.state).id);
+    assert.equal(repo.state.loyaltyRedemptions[0].couponStatus, "USED");
+    // Repetir la sincronización no duplica ni mezcla el Customer.id del servidor con User.id.
+    repo.syncPointsFromApi(pts.balance, reds);
+    assert.equal(repo.state.loyaltyRedemptions.length, 1);
+    assert.equal(repo.state.loyaltyRedemptions.filter((r) => r.customerId === currentCustomer(repo.state).id).length, 1);
+    repo.upsertRedemptionFromApi({ ...reds[0], id: "red-2", generatedPromoCode: "CANJE-SECOND", status: "Pendiente de aprobación" });
+    assert.equal(repo.state.loyaltyRedemptions.length, 2);
+    assert.equal(repo.state.loyaltyRedemptions[0].customerId, currentCustomer(repo.state).id);
+    assert.equal(repo.state.loyaltyRedemptions[0].generatedPromoCode, "CANJE-SECOND");
 
     const validated = await validatePromotion("canje-abcd1234", 20);
     assert.equal(validated.promotion.code, "CANJE-ABCD1234");

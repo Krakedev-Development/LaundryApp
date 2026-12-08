@@ -322,6 +322,8 @@ export interface LoyaltyRedemption {
   date: string;
   status: string;
   generatedPromoCode?: string | null;
+  couponStatus?: "AVAILABLE" | "USED" | "EXPIRED" | "UNAVAILABLE" | null;
+  couponValidUntil?: string | null;
   walletCreditAmount?: number | null;
   reviewReason?: string | null;
 }

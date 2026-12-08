@@ -25,6 +25,8 @@ export interface ServerRedemption {
   status: "PENDING" | "APPROVED" | "REJECTED";
   reviewReason?: string | null;
   generatedPromoCode?: string | null;
+  couponStatus?: LoyaltyRedemption["couponStatus"];
+  couponValidUntil?: string | null;
   walletCreditAmount?: string | number | null;
   createdAt: string;
   reviewedAt?: string | null;
@@ -48,6 +50,8 @@ export function mapServerRedemptionToDomain(
     date: raw.createdAt.slice(0, 10),
     status: statusLabel,
     generatedPromoCode: raw.generatedPromoCode ?? null,
+    couponStatus: raw.couponStatus ?? null,
+    couponValidUntil: raw.couponValidUntil ?? null,
     walletCreditAmount:
       raw.walletCreditAmount != null ? Number(raw.walletCreditAmount) : null,
     reviewReason: raw.reviewReason ?? null,

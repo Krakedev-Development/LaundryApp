@@ -1073,10 +1073,19 @@ export class LaundryRepository {
     c.loyaltyPoints = Math.max(0, Math.floor(balance));
     if (redemptions) {
       const others = this.state.loyaltyRedemptions.filter(
-        (r) => r.customerId !== c.id,
+        (r) => r.customerId !== c.id && !redemptions.some((incoming) => incoming.id === r.id),
       );
-      this.state.loyaltyRedemptions = [...redemptions, ...others];
+      // /redemptions está limitado a la cuenta autenticada. La app usa User.id como
+      // identidad local; el servidor devuelve Customer.id, que es un UUID diferente.
+      this.state.loyaltyRedemptions = [...redemptions.map((r) => ({ ...r, customerId: c.id })), ...others];
     }
+  }
+  upsertRedemptionFromApi(redemption: import("./models").LoyaltyRedemption): void {
+    const c = this.client();
+    this.state.loyaltyRedemptions = [
+      { ...redemption, customerId: c.id },
+      ...this.state.loyaltyRedemptions.filter((r) => r.id !== redemption.id),
+    ];
   }
   changeMembershipPlan(
     planIdOrName: string | null,

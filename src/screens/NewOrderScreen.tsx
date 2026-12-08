@@ -265,6 +265,14 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
       | { kind: "pending"; message: string }
     >();
 
+  // React Navigation puede reutilizar esta pantalla. Un código nuevo reemplaza el
+  // anterior y descarta su validación; nunca hereda el descuento de otro cupón.
+  useEffect(() => {
+    setPromoInput(route.params?.promoCode ?? "");
+    setAppliedPromo(undefined);
+    setValidatedPromo(null);
+  }, [route.params?.promoCode]);
+
   useEffect(() => {
     let active = true;
     void Promise.all([fetchWeightTiers(), fetchWeightRestrictions()]).then(
