@@ -48,7 +48,7 @@ export function NavigationBar({
           >
             {primaryAction ? (
               <View style={styles.primaryAction}>
-                <Icon name="add" size={24} color={colors.lime} />
+                <Icon name="add" size={28} color={colors.lime} />
               </View>
             ) : (
               <>
@@ -59,7 +59,7 @@ export function NavigationBar({
                         ? (selectedIcons[tab.route] ?? tab.icon)
                         : tab.icon
                     }
-                    size={16}
+                    size={22}
                     color={ink}
                   />
                 </View>
@@ -94,23 +94,23 @@ const styles = StyleSheet.create({
   tab: {
     flex: 1,
     minWidth: 0,
-    minHeight: 64,
-    paddingVertical: 8,
+    minHeight: 74,
+    paddingVertical: 10,
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
+    gap: 5,
   },
-  iconSlot: { height: 20, alignItems: "center", justifyContent: "center" },
+  iconSlot: { height: 24, alignItems: "center", justifyContent: "center" },
   label: {
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
     textAlign: "center",
     letterSpacing: 0.1,
   },
   primaryAction: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",

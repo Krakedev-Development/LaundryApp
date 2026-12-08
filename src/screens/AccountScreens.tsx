@@ -31,7 +31,6 @@ import { plans, promos, rewards } from "../domain/catalog";
 import { clearAuthSession } from "../services/auth/authService";
 import {
   fetchMemberships,
-  fetchPromotions,
   fetchRewards,
 } from "../services/catalog/catalogService";
 import {
@@ -52,7 +51,8 @@ import {
   membershipService,
   type CurrentMembershipResponse,
 } from "../services/customer/membershipService";
-import { pointsService } from "../services/points/pointsService";
+import { pointsService, mapServerRedemptionToDomain } from "../services/points/pointsService";
+import { useRewardsSync } from "../features/rewards/useRewardsSync";
 export function ClientProfileScreen() {
   const navigation = useLaundryNavigation();
   const { state, execute } = useApp();
@@ -97,14 +97,8 @@ export function ClientProfileScreen() {
         <ProfileRow
           title="Métodos de pago"
           icon="card-outline"
-          onPress={() => navigation.navigate("ClientPaymentMethods")}
-        />
-        <ProfileRow
-          title="Promociones, recompensas y membresía"
-          icon="gift-outline"
-          tone="purple"
           last
-          onPress={() => navigation.navigate("ClientBenefits")}
+          onPress={() => navigation.navigate("ClientPaymentMethods")}
         />
       </ProfileSection>
       <ProfileSection title="Preferencias y seguridad">
@@ -163,27 +157,22 @@ export function BenefitsScreen() {
     ]),
     [membershipInfo, setMembershipInfo] =
       useState<CurrentMembershipResponse | null>(null);
+  const rewardsSync = useRewardsSync(c.id, (loaded) => setCatalogPromos([...loaded]));
+  const myRedemptions = state.loyaltyRedemptions.filter((r) => r.customerId === c.id);
 
   useEffect(() => {
     let active = true;
     void Promise.all([
-      fetchPromotions(),
       fetchRewards(),
       fetchMemberships(),
       membershipService.getCurrent().catch(() => null),
-      pointsService.getMyPoints().catch(() => null),
-      pointsService.listRedemptions().catch(() => null),
     ]).then(
       ([
-        loadedPromos,
         loadedRewards,
         loadedPlans,
         currentMembership,
-        myPoints,
-        myRedemptions,
       ]) => {
         if (!active) return;
-        setCatalogPromos([...loadedPromos]);
         setCatalogRewards([...loadedRewards]);
         setCatalogPlans([...loadedPlans]);
         if (currentMembership) {
@@ -195,14 +184,6 @@ export function BenefitsScreen() {
               status: currentMembership.status,
               walletBalance: Number.isFinite(bal) ? bal : undefined,
             }),
-          );
-        }
-        if (myPoints || myRedemptions) {
-          execute((r) =>
-            r.syncPointsFromApi(
-              myPoints?.balance ?? c.loyaltyPoints,
-              myRedemptions ?? undefined,
-            ),
           );
         }
       },
@@ -299,18 +280,20 @@ export function BenefitsScreen() {
                 <Button
                   label={`Canjear ${r.title}`}
                   style={benefitStyles.rewardButton}
-                  disabled={c.loyaltyPoints < r.pointsCost}
+                  disabled={rewardsSync.loading || !!rewardsSync.error || c.loyaltyPoints < r.pointsCost}
                   busy={a.busy}
                   onPress={() =>
                     void a.asyncRun(async () => {
-                      await pointsService.redeem(r.id);
-                      const [myPoints, myRedemptions] = await Promise.all([
-                        pointsService.getMyPoints(),
-                        pointsService.listRedemptions(),
-                      ]);
-                      execute((repo) =>
-                        repo.syncPointsFromApi(myPoints.balance, myRedemptions),
-                      );
+                      const created = await pointsService.redeem(r.id);
+                      execute((repo) => {
+                        if (currentCustomer(repo.state).id !== c.id) return;
+                        repo.upsertRedemptionFromApi({
+                          ...mapServerRedemptionToDomain(created), rewardTitle: r.title,
+                        });
+                      });
+                      // El canje ya existe aunque falle la consulta posterior. No se vuelve
+                      // a solicitar ni se presenta esa actualización como un canje fallido.
+                      await rewardsSync.refresh();
                     }, "Canje solicitado. Pendiente de aprobación.")
                   }
                 />
@@ -318,8 +301,14 @@ export function BenefitsScreen() {
             );
           })}
           <Title style={benefitStyles.sectionTitle}>Mis canjes</Title>
-          {state.loyaltyRedemptions
-            .filter((r) => r.customerId === c.id)
+          {rewardsSync.loading && <Body muted>Actualizando tus canjes...</Body>}
+          {!!rewardsSync.error && <View style={{ gap: 8 }}>
+            <Text accessibilityRole="alert">{rewardsSync.error}</Text>
+            <Button label="Actualizar mis canjes" secondary onPress={() => void rewardsSync.refresh()} />
+          </View>}
+          {!rewardsSync.loading && !rewardsSync.error && myRedemptions.length === 0 &&
+            <Body muted>Todavía no tienes canjes. Aquí aparecerán tus solicitudes y su estado.</Body>}
+          {myRedemptions
             .map((r) => (
               <Card key={r.id} style={benefitStyles.redemption}>
                 <Title style={benefitStyles.rewardTitle}>{r.rewardTitle}</Title>
@@ -334,6 +323,12 @@ export function BenefitsScreen() {
                 {!!r.generatedPromoCode && (
                   <>
                     <Body>Cupón personal: {r.generatedPromoCode}</Body>
+                    {!!r.couponStatus && <Body muted>{
+                      r.couponStatus === "USED" ? "Cupón utilizado en una solicitud" :
+                      r.couponStatus === "EXPIRED" ? "Cupón vencido" :
+                      r.couponStatus === "UNAVAILABLE" ? "Cupón no disponible" : "Cupón disponible para un solo uso"
+                    }</Body>}
+                    {r.status === "Aprobado" && r.couponStatus === "AVAILABLE" &&
                     <Button
                       label={`Usar ${r.generatedPromoCode}`}
                       secondary
@@ -342,7 +337,7 @@ export function BenefitsScreen() {
                           promoCode: r.generatedPromoCode!,
                         })
                       }
-                    />
+                    />}
                   </>
                 )}
                 {!!r.reviewReason && (
