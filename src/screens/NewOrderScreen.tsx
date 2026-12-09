@@ -752,7 +752,7 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
                     ? `Pagaste el estimado: ${money(paymentResult.amount)}. Tras el pesaje se devuelve o se cobra la diferencia.`
                     : `Pago confirmado: ${money(paymentResult.amount)}.`
                   : paymentResult?.kind === "transfer"
-                    ? `Transfiere ${money(paymentResult.amount)}. La sede confirmará tu pago y entonces programaremos la recogida.`
+                    ? `Transfiere ${money(paymentResult.amount)} y adjunta la foto del comprobante en tu solicitud para que la sede verifique tu pago.`
                     : paymentResult?.kind === "pending"
                       ? `Tu solicitud quedó pendiente de pago: ${paymentResult.message} Puedes pagarla desde el detalle.`
                       : model === "PER_WEIGHT"
@@ -762,7 +762,11 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
             </ScheduledInfo>
           </View>
           <Button
-            label="Ver mi solicitud"
+            label={
+              paymentResult?.kind === "transfer"
+                ? "Adjuntar comprobante ahora"
+                : "Ver mi solicitud"
+            }
             icon="arrow-forward"
             style={scheduledStyles.action}
             onPress={() =>

@@ -1,13 +1,15 @@
 import { useIsFocused } from "@react-navigation/native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
-import { Badge, Body, Button, Card, Title, useAction } from "./ui";
+import { Badge, Body, Button, Card, Field, Title, useAction } from "./ui";
+import { PhotoAttachment } from "./PhotoAttachment";
 import { money } from "../domain/models";
 import { useApp } from "../store/AppProvider";
 import {
   orderService,
   type BackendOrderDetails,
   type PriceAdjustment,
+  type TransferProof,
 } from "../services/orders/orderService";
 
 // Refresco mientras el detalle está abierto: la sede puede registrar ajustes en cualquier momento.
@@ -17,8 +19,8 @@ const CLOSED = ["CANCELLED", "COMPLETED"];
 const amount = (v: string | number | undefined | null) => Number(v) || 0;
 
 /**
- * Ajustes de precio y pagos de una solicitud del servidor: el cliente aprueba o rechaza los
- * ajustes que suben el precio y paga lo pendiente (inicial o la diferencia del precio final).
+ * Ajustes de precio, descuentos por incidencia y pagos de una solicitud del servidor:
+ * el cliente aprueba/rechaza ajustes al alza, ve descuentos aplicados y sube su comprobante de transferencia.
  */
 export function ServerOrderBilling({ orderId }: { orderId: string }) {
   const { execute } = useApp();
@@ -26,17 +28,22 @@ export function ServerOrderBilling({ orderId }: { orderId: string }) {
   const a = useAction();
   const [order, setOrder] = useState<BackendOrderDetails | null>(null);
   const [adjustments, setAdjustments] = useState<PriceAdjustment[]>([]);
+  const [transferProofs, setTransferProofs] = useState<TransferProof[]>([]);
+  const [proofUri, setProofUri] = useState<string | undefined>();
+  const [referenceNumber, setReferenceNumber] = useState("");
   const executeRef = useRef(execute);
   executeRef.current = execute;
 
   const load = useCallback(async () => {
-    const [detail, rows] = await Promise.all([
+    const [detail, rows, proofs] = await Promise.all([
       orderService.getOrder(orderId),
       orderService.listAdjustments(orderId).catch(() => [] as PriceAdjustment[]),
+      orderService.listOrderTransferProofs(orderId).catch(() => [] as TransferProof[]),
     ]);
     if (!detail || typeof detail !== "object" || Array.isArray(detail) || !detail.id) return;
     setOrder(detail);
     setAdjustments(Array.isArray(rows) ? rows : []);
+    setTransferProofs(Array.isArray(proofs) ? proofs : []);
     executeRef.current((repo) => repo.syncOrdersFromApi([detail]));
   }, [orderId]);
 
@@ -51,8 +58,15 @@ export function ServerOrderBilling({ orderId }: { orderId: string }) {
   const pending = adjustments.filter((x) => x.status === "PENDING_CUSTOMER");
   const decided = adjustments.filter((x) => x.status !== "PENDING_CUSTOMER");
   const due = amount(order.amountDue);
+  const paid = amount(order.amountPaid);
+  const total = amount(order.total);
   const canPay = due > 0 && !CLOSED.includes(order.status);
   const transfer = order.paymentMethodKind === "TRANSFER";
+  const latestProof = transferProofs[0];
+  const hasIncidentDiscount = adjustments.some((x) => x.type === "INCIDENT_DISCOUNT");
+  const canUploadProof =
+    canPay &&
+    (!latestProof || latestProof.status === "REJECTED");
 
   const decide = (adjustment: PriceAdjustment, approve: boolean) =>
     a.asyncRun(async () => {
@@ -66,7 +80,18 @@ export function ServerOrderBilling({ orderId }: { orderId: string }) {
       await load();
     }, "Pago registrado.");
 
-  if (!pending.length && !decided.length && !canPay) return null;
+  const submitProof = () =>
+    a.asyncRun(async () => {
+      if (!proofUri) {
+        throw new Error("Adjunta la imagen del comprobante primero.");
+      }
+      await orderService.uploadTransferProof(orderId, proofUri, referenceNumber);
+      setProofUri(undefined);
+      setReferenceNumber("");
+      await load();
+    }, "Comprobante enviado. La sede lo revisará pronto.");
+
+  if (!pending.length && !decided.length && !canPay && !transferProofs.length) return null;
 
   return (
     <Card style={{ gap: 12 }}>
@@ -92,26 +117,102 @@ export function ServerOrderBilling({ orderId }: { orderId: string }) {
           </View>
         </View>
       ))}
-      {decided.map((x) => (
-        <Body key={x.id} muted>
-          {x.customerMessage} · {amount(x.amountDifference) > 0 ? "+" : "-"}
-          {money(Math.abs(amount(x.amountDifference)))} ·{" "}
-          {x.status === "APPROVED" ? "Aplicado" : "Rechazado"}
-        </Body>
-      ))}
+      {decided.map((x) => {
+        const isIncident = x.type === "INCIDENT_DISCOUNT";
+        return (
+          <View
+            key={x.id}
+            style={{
+              gap: 4,
+              padding: isIncident ? 10 : 0,
+              borderRadius: isIncident ? 10 : 0,
+              backgroundColor: isIncident ? "#ECFDF5" : "transparent",
+            }}
+          >
+            {isIncident ? (
+              <Badge>Descuento por incidencia</Badge>
+            ) : null}
+            <Body muted={!isIncident}>
+              {x.customerMessage} · {amount(x.amountDifference) > 0 ? "+" : "-"}
+              {money(Math.abs(amount(x.amountDifference)))} ·{" "}
+              {x.status === "APPROVED" ? "Aplicado" : "Rechazado"}
+            </Body>
+          </View>
+        );
+      })}
+
+      {hasIncidentDiscount ? (
+        <View style={{ gap: 4 }}>
+          <Body>
+            Total actualizado del pedido: <Body>{money(total)}</Body>
+          </Body>
+          {paid > total ? (
+            <Body muted>
+              Como tu pedido ya estaba pagado, la diferencia de {money(paid - total)} se acreditó a
+              tu billetera.
+            </Body>
+          ) : null}
+        </View>
+      ) : null}
+
+      {latestProof ? (
+        <View style={{ gap: 6, padding: 10, borderRadius: 10, backgroundColor: "#F8FAFC" }}>
+          <Badge>
+            {latestProof.status === "PENDING_REVIEW"
+              ? "Comprobante en verificación"
+              : latestProof.status === "APPROVED"
+                ? "Transferencia aprobada"
+                : "Comprobante rechazado"}
+          </Badge>
+          <Body muted>
+            Monto enviado: {money(amount(latestProof.amount))}
+            {latestProof.referenceNumber ? ` · Ref. ${latestProof.referenceNumber}` : ""}
+          </Body>
+          {latestProof.status === "REJECTED" && latestProof.rejectionReason ? (
+            <Body style={{ color: "#B91C1C" }}>
+              Motivo: {latestProof.rejectionReason}. Sube un nuevo comprobante para verificar tu
+              pago.
+            </Body>
+          ) : null}
+        </View>
+      ) : null}
 
       {canPay && (
-        <View testID="amount_due" style={{ gap: 8 }}>
+        <View testID="amount_due" style={{ gap: 10 }}>
           <Body>
             Saldo pendiente: <Body>{money(due)}</Body>
           </Body>
-          {transfer ? (
+          {transfer && canUploadProof ? (
+            <View style={{ gap: 10 }}>
+              <Body muted>
+                Adjunta la foto del comprobante de transferencia bancaria para que el administrador o
+                supervisor verifique tu pago.
+              </Body>
+              <Field
+                label="Número de referencia (opcional)"
+                value={referenceNumber}
+                onChangeText={setReferenceNumber}
+                placeholder="Ej. 12345678"
+              />
+              <PhotoAttachment
+                label="comprobante de transferencia"
+                uri={proofUri}
+                onChange={setProofUri}
+              />
+              <Button
+                label="Enviar comprobante"
+                busy={a.busy}
+                disabled={!proofUri}
+                onPress={() => void submitProof()}
+              />
+            </View>
+          ) : transfer && latestProof?.status === "PENDING_REVIEW" ? (
             <Body muted>
-              Elegiste transferencia: la sede confirmará tu pago. También puedes pagar ahora con tu
-              billetera.
+              Tu comprobante está siendo revisado por la sede. También puedes pagar ahora con tu
+              billetera si lo prefieres.
             </Body>
           ) : null}
-          <Button label="Pagar con billetera" busy={a.busy} onPress={() => void pay()} />
+          <Button label="Pagar con billetera" secondary={transfer} busy={a.busy} onPress={() => void pay()} />
         </View>
       )}
     </Card>
