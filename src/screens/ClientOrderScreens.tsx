@@ -62,6 +62,7 @@ import { perPound } from "../components/WeightServiceCard";
 import { useServerOrderRefresh } from "../features/orders/model/useServerOrderRefresh";
 import { ServerHandoffCode } from "../components/ServerHandoffCode";
 import { ServerOrderBilling } from "../components/ServerOrderBilling";
+import { ServerOrderIncidents } from "../components/ServerOrderIncidents";
 import {
   DetailMeta,
   detailStyles,
@@ -530,6 +531,13 @@ export function ClientOrderDetailScreen({
       )}
       {/* Ajustes de precio por decidir y saldo pendiente, desde el servidor. */}
       {serverId ? <ServerOrderBilling orderId={serverId} /> : null}
+      {/* Incidencias con fotos de evidencia y acceso directo al chat con la sede. */}
+      {serverId ? (
+        <ServerOrderIncidents
+          orderId={serverId}
+          onOpenChat={() => navigation.navigate("Chat", { orderId: serverId })}
+        />
+      ) : null}
       {/* Custodia en el servidor: el código se genera cuando el chofer ya está en el domicilio. */}
       {order.status === "ARRIVED_FOR_PICKUP" && serverId ? (
         <ServerHandoffCode

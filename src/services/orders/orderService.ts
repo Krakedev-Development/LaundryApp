@@ -19,7 +19,7 @@ import {
   services as catalogServices,
 } from "../../domain/catalog";
 import { statusLabels } from "../../domain/models";
-import { apiClient } from "../api/apiClient";
+import { API_BASE_URL, apiClient, parseResponse } from "../api/apiClient";
 import { getStoredAuthSession } from "../auth/authService";
 import { withSession } from "../auth/withSession";
 
@@ -138,11 +138,29 @@ export interface BackendOrderExtra {
 
 export interface PriceAdjustment {
   id: string;
-  type: "WEIGHT_ADJUSTMENT" | "SERVICE_RECLASSIFICATION" | "EXTRA_ITEM" | "PRICE_ADJUSTMENT";
+  type:
+    | "WEIGHT_ADJUSTMENT"
+    | "SERVICE_RECLASSIFICATION"
+    | "EXTRA_ITEM"
+    | "PRICE_ADJUSTMENT"
+    | "INCIDENT_DISCOUNT";
   customerMessage: string;
   amountDifference: string | number;
   requiresCustomerApproval: boolean;
   status: "PENDING_CUSTOMER" | "APPROVED" | "REJECTED";
+  createdAt: string;
+}
+
+export interface TransferProof {
+  id: string;
+  orderId: string;
+  amount: string | number;
+  referenceNumber?: string | null;
+  status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+  mimeType: string;
+  sizeBytes: number;
+  rejectionReason?: string | null;
+  reviewedAt?: string | null;
   createdAt: string;
 }
 
@@ -760,6 +778,48 @@ export const orderService = {
       return await apiClient.get<OrderEtaApiResponse>(`/orders/${id}/eta`, {
         accessToken: token,
       });
+    });
+  },
+
+  async listOrderTransferProofs(orderId: string): Promise<TransferProof[]> {
+    return await withSession((accessToken) =>
+      apiClient.get<TransferProof[]>(`/orders/${orderId}/transfer-proofs`, {
+        accessToken,
+      }),
+    );
+  },
+
+  async uploadTransferProof(
+    orderId: string,
+    uri: string,
+    referenceNumber?: string,
+  ): Promise<TransferProof> {
+    return await withSession(async (token) => {
+      const form = new FormData();
+      const isNative =
+        typeof navigator !== "undefined" && navigator.product === "ReactNative";
+      if (!isNative && typeof document !== "undefined") {
+        const blob = await (await fetch(uri)).blob();
+        form.append("file", blob, "comprobante.jpg");
+      } else {
+        const { File } = await import("expo-file-system");
+        form.append("file", new File(uri) as unknown as Blob, "comprobante.jpg");
+      }
+      if (referenceNumber?.trim()) {
+        form.append("referenceNumber", referenceNumber.trim());
+      }
+      const response = await fetch(
+        `${API_BASE_URL.replace(/\/+$/, "")}/orders/${orderId}/transfer-proof`,
+        {
+          method: "PUT",
+          headers: {
+            Accept: "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: form,
+        },
+      );
+      return parseResponse<TransferProof>(response);
     });
   },
 };
