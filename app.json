@@ -42,7 +42,13 @@
         }
       ],
       "expo-font",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Necesitamos tu ubicación para detectar tu dirección de recogida y entrega en el mapa."
+        }
+      ]
     ]
   }
 }
