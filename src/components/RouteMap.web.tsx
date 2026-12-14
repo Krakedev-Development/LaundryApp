@@ -17,7 +17,6 @@ import { useReducedMotion } from "../design-system/MotionProvider";
 import {
   MAP_MODE_STORAGE_KEY,
   OSM_TILE_URLS,
-  normalizeGuayaquilCoords,
   type MapThemeMode,
 } from "./routeMapShared";
 import { buildRouteMapboxHtml } from "./mapboxRouteHtml";
@@ -70,7 +69,16 @@ export default function RouteMap({
   const pulseAnim = useRef(new Animated.Value(0)).current;
   const reduced = useReducedMotion();
 
-  const normalized = normalizeGuayaquilCoords(origin, destination);
+  const normalized = {
+    origin: {
+      latitude: Number.isFinite(origin.latitude) ? origin.latitude : 0,
+      longitude: Number.isFinite(origin.longitude) ? origin.longitude : 0,
+    },
+    destination: {
+      latitude: Number.isFinite(destination.latitude) ? destination.latitude : 0,
+      longitude: Number.isFinite(destination.longitude) ? destination.longitude : 0,
+    },
+  };
   const isTactical = mode === "tactical";
   const driverLabel = isSearching
     ? "Buscando..."

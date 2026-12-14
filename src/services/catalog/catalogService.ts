@@ -320,8 +320,8 @@ function mapFacility(raw: BackendFacility): Facility {
     acceptsDropoff: raw.acceptsDropoff ?? false,
     allowsPickup:
       raw.allowsPickup ?? hoursInfo.allowsCustomerPickup ?? true,
-    latitude: Number(raw.latitude) || -2.1894,
-    longitude: Number(raw.longitude) || -79.8891,
+    latitude: Number(raw.latitude) || 0,
+    longitude: Number(raw.longitude) || 0,
   };
 }
 

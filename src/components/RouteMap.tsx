@@ -7,9 +7,7 @@ import { theme } from "../design-system/tokens";
 import { tactile } from "../design-system/interaction";
 import type { Leg } from "../domain/models";
 import {
-  GUAYAQUIL_BASE,
   MAP_MODE_STORAGE_KEY,
-  normalizeGuayaquilCoords,
   type MapThemeMode,
 } from "./routeMapShared";
 import { buildRouteRadarLeafletHtml } from "./leafletHtml";
@@ -53,7 +51,16 @@ export default function RouteMap({
   const [mode, setMode] = useState<MapThemeMode>("light");
   const webViewRef = useRef<WebView>(null);
 
-  const normalized = normalizeGuayaquilCoords(origin, destination);
+  const normalized = {
+    origin: {
+      latitude: Number.isFinite(origin.latitude) ? origin.latitude : 0,
+      longitude: Number.isFinite(origin.longitude) ? origin.longitude : 0,
+    },
+    destination: {
+      latitude: Number.isFinite(destination.latitude) ? destination.latitude : 0,
+      longitude: Number.isFinite(destination.longitude) ? destination.longitude : 0,
+    },
+  };
   const driverLabel = isSearching
     ? "Buscando..."
     : driverInfo?.plate
@@ -212,8 +219,8 @@ export default function RouteMap({
               { color: isTactical ? "#F1F5F9" : "#0F172A" },
             ]}
           >
-            Guayaquil · {GUAYAQUIL_BASE.latitude.toFixed(4)},{" "}
-            {GUAYAQUIL_BASE.longitude.toFixed(4)}
+            En vivo · {normalized.origin.latitude.toFixed(4)},{" "}
+            {normalized.origin.longitude.toFixed(4)}
           </Text>
         </View>
 

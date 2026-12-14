@@ -358,28 +358,28 @@ export function mapBackendOrderToDomain(
 
   const inboundDomainLeg: Leg = {
     method: (inboundLeg?.method as Leg["method"]) ?? "DRIVER",
-    addressFull: inboundLeg?.addressText ?? "Guayaquil, Ecuador",
+    addressFull: inboundLeg?.addressText ?? "",
     scheduledDate: inboundLeg?.slot?.date ? inboundLeg.slot.date.slice(0, 10) : "",
     timeSlotId: inboundLeg?.slot?.id,
     timeSlotText: inboundLeg?.slot
       ? `${inboundLeg.slot.startTime} - ${inboundLeg.slot.endTime}`
       : "",
     status: "SCHEDULED",
-    latitude: inboundLeg ? Number(inboundLeg.latitude) : GUAYAQUIL_DEFAULT_COORDINATES.latitude,
-    longitude: inboundLeg ? Number(inboundLeg.longitude) : GUAYAQUIL_DEFAULT_COORDINATES.longitude,
+    latitude: inboundLeg ? Number(inboundLeg.latitude) || 0 : 0,
+    longitude: inboundLeg ? Number(inboundLeg.longitude) || 0 : 0,
   };
 
   const outboundDomainLeg: Leg = {
     method: (outboundLeg?.method as Leg["method"]) ?? (raw.mode === "HOME_STORE" ? "CUSTOMER" : "DRIVER"),
-    addressFull: outboundLeg?.addressText ?? "Guayaquil, Ecuador",
+    addressFull: outboundLeg?.addressText ?? "",
     scheduledDate: outboundLeg?.slot?.date ? outboundLeg.slot.date.slice(0, 10) : "",
     timeSlotId: outboundLeg?.slot?.id,
     timeSlotText: outboundLeg?.slot
       ? `${outboundLeg.slot.startTime} - ${outboundLeg.slot.endTime}`
       : "",
     status: "SCHEDULED",
-    latitude: outboundLeg ? Number(outboundLeg.latitude) : GUAYAQUIL_DEFAULT_COORDINATES.latitude,
-    longitude: outboundLeg ? Number(outboundLeg.longitude) : GUAYAQUIL_DEFAULT_COORDINATES.longitude,
+    latitude: outboundLeg ? Number(outboundLeg.latitude) || 0 : 0,
+    longitude: outboundLeg ? Number(outboundLeg.longitude) || 0 : 0,
   };
 
   const pricing: OrderPricing = {
@@ -494,8 +494,8 @@ export function mapBackendOrderToDomain(
       catalogFacilities.find((f) => f.id === raw.facilityId)?.name ||
       "Sede asignada",
     trackingPosition: {
-      latitude: GUAYAQUIL_DEFAULT_COORDINATES.latitude,
-      longitude: GUAYAQUIL_DEFAULT_COORDINATES.longitude,
+      latitude: inboundDomainLeg.latitude || outboundDomainLeg.latitude || 0,
+      longitude: inboundDomainLeg.longitude || outboundDomainLeg.longitude || 0,
     },
     paymentMethod: "Billetera",
     paymentStatus: raw.paymentStatus === "PAID" ? "PAGADO" : "PENDIENTE",
@@ -535,28 +535,16 @@ export const orderService = {
     });
   },
 
-  async ensureGuayaquilAddress(explicitToken?: string | null): Promise<CustomerAddress> {
+  async ensureGuayaquilAddress(explicitToken?: string | null): Promise<CustomerAddress | null> {
     try {
       const addresses = await this.getAddresses(explicitToken);
       if (addresses.length > 0) {
-        const primary = addresses.find((a) => a.isPrimary) ?? addresses[0];
-        return primary;
+        return addresses.find((a) => a.isPrimary) ?? addresses[0];
       }
     } catch {
-      // If getAddresses fails or returns empty, proceed to create default address
+      // Sin direcciones guardadas en el servidor: no se inventa una dirección fija.
     }
-
-    return await this.createAddress(
-      {
-        title: GUAYAQUIL_DEFAULT_COORDINATES.title,
-        fullAddress: GUAYAQUIL_DEFAULT_COORDINATES.fullAddress,
-        reference: GUAYAQUIL_DEFAULT_COORDINATES.reference,
-        latitude: GUAYAQUIL_DEFAULT_COORDINATES.latitude,
-        longitude: GUAYAQUIL_DEFAULT_COORDINATES.longitude,
-        isPrimary: true,
-      },
-      explicitToken,
-    );
+    return null;
   },
 
   async createOrder(

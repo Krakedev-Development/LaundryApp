@@ -344,7 +344,7 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
     void orderService
       .ensureGuayaquilAddress()
       .then((address) => {
-        if (!active) return;
+        if (!active || !address) return;
         execute((repo) => repo.syncAddressesFromApi([address]));
         setInbound((prev) => {
           if (prev.addressId) return prev;
@@ -540,9 +540,15 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
             session.accessToken,
           );
         } else {
-          resolved = await orderService.ensureGuayaquilAddress(
+          const existing = await orderService.ensureGuayaquilAddress(
             session.accessToken,
           );
+          if (!existing) {
+            throw Error(
+              "Agrega o selecciona una dirección con ubicación real en el mapa.",
+            );
+          }
+          resolved = existing;
         }
 
         const allAddresses = await orderService

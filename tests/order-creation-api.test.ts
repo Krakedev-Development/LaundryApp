@@ -40,11 +40,19 @@ test("slotService and orderService create and list real orders on backend with G
   const futureSlot = slots.find((s) => s.date >= tomorrow && s.available > 0) ?? slots[0];
   assert.ok(futureSlot, "Should have a future slot available");
 
-  // 3. Ensure Guayaquil address
-  const address = await orderService.ensureGuayaquilAddress();
-  assert.ok(address.id, "Address should be created with ID");
-  assert.equal(Number(address.latitude), -2.1894);
-  assert.equal(Number(address.longitude), -79.8891);
+  // 3. Ensure customer has an address (use existing or create test address)
+  const address =
+    (await orderService.ensureGuayaquilAddress()) ??
+    (await orderService.createAddress({
+      title: "Prueba E2E",
+      fullAddress: "Av. 9 de Octubre y Malecón, Guayaquil",
+      latitude: -2.1894,
+      longitude: -79.8891,
+      isPrimary: true,
+    }));
+  assert.ok(address.id, "Address should be available with ID");
+  assert.ok(Number.isFinite(Number(address.latitude)) && Number(address.latitude) !== 0);
+  assert.ok(Number.isFinite(Number(address.longitude)) && Number(address.longitude) !== 0);
 
   // 4. Fetch real garments & services for order items
   const [garments, services] = await Promise.all([
