@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { isUuid, orderService } from "../../services/orders/orderService";
 import { getStoredAuthSession } from "../../services/auth/authService";
 import { reverseGeocode } from "../../services/maps/geocodingService";
+import { getCurrentDeviceLocation } from "../../services/maps/deviceLocationService";
 import { ActivityIndicator, Text, View } from "react-native";
 import { Page } from "../../components/Page";
 import PinMapSelector from "../../components/PinMapSelector";
@@ -36,8 +37,8 @@ const newAddress = (): Address => ({
   fullAddress: "",
   reference: "",
   isPrimary: false,
-  latitude: -2.1894,
-  longitude: -79.8891,
+  latitude: 0,
+  longitude: 0,
 });
 export function AddressesScreen() {
   const { state, execute } = useApp();
@@ -104,8 +105,17 @@ export function AddressesScreen() {
   const edit = (address: Address) => {
     clearPendingGeocode();
     setDraft({ ...address });
-    setLat(String(address.latitude));
-    setLng(String(address.longitude));
+    const hasCoords = address.latitude !== 0 || address.longitude !== 0;
+    setLat(hasCoords ? String(address.latitude) : "");
+    setLng(hasCoords ? String(address.longitude) : "");
+    if (!hasCoords) {
+      void getCurrentDeviceLocation().then((gps) => {
+        if (!gps) return;
+        setLat((prev) => (prev ? prev : String(gps.latitude)));
+        setLng((prev) => (prev ? prev : String(gps.longitude)));
+        scheduleReverseGeocode(gps.latitude, gps.longitude);
+      });
+    }
   };
   return (
     <Page>
@@ -135,8 +145,12 @@ export function AddressesScreen() {
                     }
                     const numLat = Number(lat);
                     const numLng = Number(lng);
-                    if (!Number.isFinite(numLat) || !Number.isFinite(numLng)) {
-                      throw Error("Coordenadas inválidas.");
+                    if (
+                      !Number.isFinite(numLat) ||
+                      !Number.isFinite(numLng) ||
+                      (numLat === 0 && numLng === 0)
+                    ) {
+                      throw Error("Ubica tu dirección en el mapa antes de guardar.");
                     }
 
                     const session = await getStoredAuthSession();
@@ -235,12 +249,12 @@ export function AddressesScreen() {
             />
             <View style={{ gap: 8, marginVertical: 6 }}>
               <Body style={addressStyles.label}>
-                Ubicación en el mapa de Guayaquil
+                Ubicación en el mapa
               </Body>
               <PinMapSelector
                 coordinate={{
-                  latitude: Number(lat) || -2.1894,
-                  longitude: Number(lng) || -79.8891,
+                  latitude: Number(lat) || 0,
+                  longitude: Number(lng) || 0,
                 }}
                 onChangeCoordinate={(coord) => {
                   setLat(String(coord.latitude));

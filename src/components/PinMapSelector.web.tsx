@@ -24,6 +24,7 @@ import {
 import type { PinMapSelectorProps } from "./PinMapSelector";
 import { PlaceSearchBar } from "./PlaceSearchBar";
 import type { PlaceSearchResult } from "../services/maps/geocodingService";
+import { getCurrentDeviceLocation } from "../services/maps/deviceLocationService";
 
 const ZOOM = 16;
 const TILE_SIZE = 256;
@@ -58,19 +59,19 @@ export default function PinMapSelector({
   const [layout, setLayout] = useState({ width: 420, height });
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
+  const [locating, setLocating] = useState(false);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const pulseAnim = useRef(new Animated.Value(0)).current;
   const reduced = useReducedMotion();
 
+  const hasValidCoord =
+    Number.isFinite(coordinate.latitude) &&
+    Number.isFinite(coordinate.longitude) &&
+    (coordinate.latitude !== 0 || coordinate.longitude !== 0);
+
   const validCoord = {
-    latitude:
-      Number.isFinite(coordinate.latitude) && coordinate.latitude !== 0
-        ? coordinate.latitude
-        : GUAYAQUIL_BASE.latitude,
-    longitude:
-      Number.isFinite(coordinate.longitude) && coordinate.longitude !== 0
-        ? coordinate.longitude
-        : GUAYAQUIL_BASE.longitude,
+    latitude: hasValidCoord ? coordinate.latitude : GUAYAQUIL_BASE.latitude,
+    longitude: hasValidCoord ? coordinate.longitude : GUAYAQUIL_BASE.longitude,
   };
 
   useEffect(() => {
@@ -151,6 +152,35 @@ export default function PinMapSelector({
       longitude: place.longitude,
     });
   };
+
+  const locateDevice = async () => {
+    setLocating(true);
+    try {
+      const gps = await getCurrentDeviceLocation();
+      if (gps) {
+        handleSelectCoordinate(gps);
+      }
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  useEffect(() => {
+    if (hasValidCoord) return;
+    let alive = true;
+    setLocating(true);
+    void getCurrentDeviceLocation()
+      .then((gps) => {
+        if (!alive || !gps) return;
+        handleSelectCoordinate(gps);
+      })
+      .finally(() => {
+        if (alive) setLocating(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const isTactical = mode === "tactical";
 
@@ -332,39 +362,74 @@ export default function PinMapSelector({
                 { color: isTactical ? "#F1F5F9" : "#0F172A" },
               ]}
             >
-              {validCoord.latitude.toFixed(4)}, {validCoord.longitude.toFixed(4)}
+              {hasValidCoord
+                ? `${validCoord.latitude.toFixed(4)}, ${validCoord.longitude.toFixed(4)}`
+                : locating
+                  ? "Obteniendo GPS..."
+                  : "Mueve el mapa"}
             </Text>
           </View>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              isTactical ? "Cambiar a modo claro" : "Cambiar a modo táctico"
-            }
-            onPress={toggleMode}
-            style={({ pressed }) => [
-              styles.modePill,
-              isTactical ? styles.overlayDark : styles.overlayLight,
-              {
-                opacity: pressed ? 0.85 : 1,
-                transform: [{ scale: pressed ? 0.96 : 1 }],
-              },
-            ]}
-          >
-            <Ionicons
-              name={isTactical ? "sunny-outline" : "moon-outline"}
-              size={14}
-              color={isTactical ? "#FACC15" : "#1E293B"}
-            />
-            <Text
-              style={[
-                styles.modePillText,
-                { color: isTactical ? "#F8FAFC" : "#0F172A" },
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Usar mi ubicación GPS actual"
+              disabled={locating}
+              onPress={() => void locateDevice()}
+              style={({ pressed }) => [
+                styles.modePill,
+                isTactical ? styles.overlayDark : styles.overlayLight,
+                {
+                  opacity: pressed || locating ? 0.75 : 1,
+                  transform: [{ scale: pressed ? 0.96 : 1 }],
+                },
               ]}
             >
-              {isTactical ? "Claro" : "Táctico"}
-            </Text>
-          </Pressable>
+              <Ionicons
+                name="locate"
+                size={14}
+                color={isTactical ? "#38BDF8" : theme.colors.primary}
+              />
+              <Text
+                style={[
+                  styles.modePillText,
+                  { color: isTactical ? "#F8FAFC" : "#0F172A" },
+                ]}
+              >
+                {locating ? "GPS..." : "Mi ubicación"}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                isTactical ? "Cambiar a modo claro" : "Cambiar a modo táctico"
+              }
+              onPress={toggleMode}
+              style={({ pressed }) => [
+                styles.modePill,
+                isTactical ? styles.overlayDark : styles.overlayLight,
+                {
+                  opacity: pressed ? 0.85 : 1,
+                  transform: [{ scale: pressed ? 0.96 : 1 }],
+                },
+              ]}
+            >
+              <Ionicons
+                name={isTactical ? "sunny-outline" : "moon-outline"}
+                size={14}
+                color={isTactical ? "#FACC15" : "#1E293B"}
+              />
+              <Text
+                style={[
+                  styles.modePillText,
+                  { color: isTactical ? "#F8FAFC" : "#0F172A" },
+                ]}
+              >
+                {isTactical ? "Claro" : "Táctico"}
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
         {/* Bottom Instruction Bar */}
