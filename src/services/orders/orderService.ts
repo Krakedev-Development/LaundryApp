@@ -1,3 +1,4 @@
+import { fetchProtectedImage } from "../api/protectedImage";
 import type {
   Address,
   DeliveryInfo,
@@ -263,6 +264,13 @@ export interface OrderEtaApiResponse {
 }
 
 export interface BackendOrderDetails extends BackendOrderSummary {
+  scheduling?: {
+    requiresReschedule: boolean;
+    expiredLegs: ("INBOUND" | "OUTBOUND")[];
+    timezone?: string;
+    cutoffMinutes?: number;
+  };
+  transferProofs?: TransferProof[];
   customerId?: string;
   // Solo en el detalle: lo pagado y lo que falta pagar.
   amountPaid?: string | number;
@@ -779,6 +787,12 @@ export const orderService = {
         accessToken: token,
       });
     });
+  },
+
+  async fetchTransferProofImage(orderId: string, proofId: string): Promise<string> {
+    return fetchProtectedImage(
+      `${API_BASE_URL.replace(/\/+$/, "")}/orders/${encodeURIComponent(orderId)}/transfer-proofs/${encodeURIComponent(proofId)}/image`,
+    );
   },
 
   async listOrderTransferProofs(orderId: string): Promise<TransferProof[]> {

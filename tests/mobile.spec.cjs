@@ -83,7 +83,7 @@ test("returning from tracking reuses the order detail and back returns to its or
     .getByRole("button", { name: "Ver detalle de SOL-4587", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Seguir chofer en mapa", exact: true })
+    .getByRole("button", { name: "Ver seguimiento", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "Seguimiento", exact: true }),
@@ -92,9 +92,9 @@ test("returning from tracking reuses the order detail and back returns to its or
     .getByRole("button", { name: "Volver al detalle", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Detalle de solicitud", exact: true }),
+    page.getByRole("heading", { name: "Detalle del pedido", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Atrás", exact: true }).click();
+  await page.getByRole("button", { name: "Volver a Pedidos", exact: true }).click();
   await expect(page.getByText("Tu solicitud activa", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Atrás", exact: true }),

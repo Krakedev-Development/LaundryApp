@@ -381,7 +381,7 @@ test("customer drop-off is rejected without changing balances or reservations", 
     !h.state.timeSlots.some((slot) => slot.context === "FACILITY_DROPOFF"),
   );
 });
-test("pending saved drop-offs migrate once and require a home booking without fabricated custody", () => {
+test("pending saved drop-offs migrate once and leave rescheduling to the facility without fabricated custody", () => {
   const old = initializeState(now);
   const order = old.orders.find((o) => o.id === "SOL-SS-001")!;
   order.fulfillmentPlan.inbound.method = "CUSTOMER";
@@ -408,19 +408,9 @@ test("pending saved drop-offs migrate once and require a home booking without fa
   assert.equal(migrated.customers[0].walletBalance, balance);
   assert.deepEqual(next.timeline, events);
   assert.deepEqual(decodeState(JSON.stringify(migrated)), migrated);
-  const { state: booked } = transact(
-    migrated,
-    (r) => r.changeLeg(next.id, "INBOUND", leg(migrated, "DRIVER", false)),
-    now,
-  );
-  assert.equal(
-    booked.orders.find((o) => o.id === next.id)!.pickupNeedsScheduling,
-    false,
-  );
-  assert.equal(
-    booked.orders.find((o) => o.id === next.id)!.status,
-    "PICKUP_ASSIGNED",
-  );
+  const before = JSON.stringify(migrated);
+  assert.throws(() => transact(migrated, r => r.changeLeg(next.id, "INBOUND", leg(migrated, "DRIVER", false)), now), /en planta/);
+  assert.equal(JSON.stringify(migrated), before);
 });
 test("completed local intake stays historical without requiring another pickup or modifying receipts", () => {
   const old = initializeState(now);

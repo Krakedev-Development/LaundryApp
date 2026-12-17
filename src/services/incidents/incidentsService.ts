@@ -1,3 +1,4 @@
+import { fetchProtectedImage } from "../api/protectedImage";
 import { API_BASE_URL, apiClient } from "../api/apiClient";
 import { withSession } from "../auth/withSession";
 
@@ -48,26 +49,5 @@ export async function fetchIncidentPhotoBlobUrl(
   incidentId: string,
   photoId: string,
 ): Promise<string> {
-  return withSession(async (token) => {
-    const response = await fetch(incidentPhotoEndpoint(incidentId, photoId), {
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-      cache: "no-store",
-    });
-    if (!response.ok) {
-      throw new Error("No se pudo cargar la foto.");
-    }
-    const blob = await response.blob();
-    if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
-      return URL.createObjectURL(blob);
-    }
-    return await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () =>
-        typeof reader.result === "string"
-          ? resolve(reader.result)
-          : reject(new Error("No se pudo leer la foto."));
-      reader.onerror = () => reject(new Error("No se pudo leer la foto."));
-      reader.readAsDataURL(blob);
-    });
-  });
+  return fetchProtectedImage(incidentPhotoEndpoint(incidentId, photoId));
 }

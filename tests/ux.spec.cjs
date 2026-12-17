@@ -200,8 +200,9 @@ test("request cancellation retains the warning and creates the existing late fee
     .getByRole("button", { name: "Confirmar cancelación", exact: true })
     .click();
   await expect(
-    page.getByText("Cancelado", { exact: true }).filter({ visible: true }),
+    page.getByRole("heading", { name: "Tu pedido fue cancelado", exact: true }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Volver a Pedidos", exact: true }).click();
   await account(page, /^Billetera Laundry ·/);
   await page
     .getByRole("button", { name: "Pagar cargo con billetera", exact: true })
@@ -290,7 +291,7 @@ test("tracking without server data shows the error, and the code stays available
     .getByRole("button", { name: "Ver detalle de SOL-4587", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Seguir chofer en mapa", exact: true })
+    .getByRole("button", { name: "Ver seguimiento", exact: true })
     .click();
   // Un pedido que el servidor no conoce no muestra un chofer, una placa ni una ruta inventados.
   await expect(
@@ -324,68 +325,12 @@ test("tracking without server data shows the error, and the code stays available
     page.getByText("Código actualizado.", { exact: true }),
   ).toBeVisible();
 });
-test("schedule is a focused screen; saving an outbound change returns to the existing detail", async ({
-  page,
-}) => {
-  await page
-    .getByRole("button", { name: "Ver detalle de SOL-4587", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Opciones de solicitud", exact: true })
-    .click();
-  await page
-    .getByRole("button", {
-      name: "Cambiar modalidad o reprogramar",
-      exact: true,
-    })
-    .click();
-  await expect(
-    page.getByRole("heading", { name: "Reprogramar solicitud", exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole("radio", { name: "Pick up · retiro en sede", exact: true })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Guardar nueva agenda", exact: true }),
-  ).toBeDisabled();
-  await page.getByRole("button", { name: "Elegir sede", exact: true }).click();
-  await page
-    .getByRole("radio", { name: /^Sede Central Norte - Planta 1 ·/ })
-    .click();
-  await page
-    .getByRole("button", { name: "Elegir fecha y horario", exact: true })
-    .click();
-  await page
-    .getByRole("radio", { name: /^\d{4}-\d{2}-\d{2}$/ })
-    .last()
-    .click();
-  await page
-    .getByRole("radio", { name: /^\d{4}-\d{2}-\d{2} ·/ })
-    .last()
-    .click();
-  await page
-    .getByRole("button", { name: "Guardar nueva agenda", exact: true })
-    .click();
-  await expect(
-    page.getByRole("heading", { name: "Detalle de solicitud", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page
-      .getByText("Pick up · recogida a domicilio y retiro en sede", {
-        exact: true,
-      })
-      .filter({ visible: true }),
-  ).toBeVisible();
-  await page
-    .getByRole("button", {
-      name: "Agenda, direcciones y constancias",
-      exact: true,
-    })
-    .click();
-  await expect(
-    page.getByText("Retiro en sede", { exact: true }).filter({ visible: true }),
-  ).toBeVisible();
+test("cliente con recogida en curso no puede abrir reprogramación", async ({ page }) => {
+  await page.getByRole("button", { name: "Ver detalle de SOL-4587", exact: true }).click();
+  await page.getByRole("button", { name: "Opciones de solicitud", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Cambiar modalidad|Reprogramar/ })).toHaveCount(0);
 });
+
 test("weight request remains deferred and the compact garment controls work at 320px", async ({
   page,
 }) => {
@@ -504,7 +449,7 @@ test("benefits, unread notifications, support and chat remain reachable", async 
     .getByRole("button", { name: "Ver detalle de SOL-4587", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Abrir chat con el chofer", exact: true })
+    .getByRole("button", { name: "Abrir chat del pedido", exact: true })
     .click();
   await expect(
     page.getByRole("button", { name: "Enviar mensaje", exact: true }),
@@ -717,6 +662,7 @@ test("el cliente aprueba un ajuste de precio y paga el saldo con su billetera", 
   await page.evaluate(() => localStorage.setItem("laundry.auth.accessToken", "test-access"));
   await page.reload();
   await page.getByRole("button", { name: "Ver detalle de ORD-9002", exact: true }).click();
+  await page.getByRole("button", { name: "Consultar ajuste", exact: true }).click();
   await expect(page.getByTestId("adjustment_adj-1")).toContainText("Tratamiento de mancha");
   await expect(page.getByTestId("adjustment_adj-1")).toContainText("+$2.50");
   await page.getByRole("button", { name: "Aprobar", exact: true }).click();
