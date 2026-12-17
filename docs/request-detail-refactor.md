@@ -2,6 +2,8 @@
 
 Fecha: 17 de diciembre de 2026. Alcance: LaundryApp, detalle del cliente y sus paneles. Sin cambios en LaundryBackend, LaundryWeb, paquetes, migraciones, estados de negocio ni endpoints del servidor. Los cambios quedan en el árbol de trabajo de LaundryApp para revisión; no se realizó commit, merge ni publicación.
 
+> La regla vigente de reprogramación fue corregida después de este rediseño: sólo salida en planta, sin franjas vencidas para el cliente. Ver [actualización de permisos](client-rescheduling-policy.md).
+
 ## Diagnóstico inicial
 
 La pantalla estaba concentrada en `src/screens/ClientOrderScreens.tsx`, con una tarjeta de identificación grande, navegación inferior, agenda y prendas dentro de acordeones, historial largo y dos bloques financieros («Pagos y ajustes» y «Pago y valor»). La lectura periódica del detalle se repetía desde la pantalla y el componente de cobro. El resumen local no conservaba `tax`, aunque la respuesta completa del servidor sí lo proporciona. Los eventos técnicos, fechas civiles de agenda y marcas de tiempo necesitaban tratamientos distintos.
@@ -132,3 +134,7 @@ Otras vistas:
 - [Opciones](../artifacts/request-detail/after-options.png).
 - [Procesamiento en planta a 320 px](../artifacts/request-detail/after-small.png).
 - [Texto ampliado](../artifacts/request-detail/after-large-text.png).
+
+## Corrección posterior: quién puede reprogramar
+
+La regla de reprogramación descrita en la versión inicial de este informe fue sustituida por la instrucción posterior del usuario. El cliente no sustituye horarios vencidos ni modifica la recogida; sólo puede cambiar la salida mientras el pedido permanece en planta y la franja sigue vigente. Administración y supervisión gestionan los vencidos desde Web. Esta corrección sí incluye una validación en LaundryBackend. Ver [regla vigente y validación](client-rescheduling-policy.md).

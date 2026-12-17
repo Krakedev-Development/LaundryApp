@@ -1,8 +1,11 @@
-import {
-  SegmentedControl,
-} from "../components/presentation";
+import { clientCanChangeSchedule } from "../domain/clientRescheduling";
+import { clientCanReschedule } from "../features/orders/model/detailPresentation";
 import { useEffect, useState } from "react";
-import { isUuid, orderService } from "../services/orders/orderService";
+import {
+  isUuid,
+  orderService,
+  type BackendOrderDetails,
+} from "../services/orders/orderService";
 import { promos } from "../domain/catalog";
 import { fetchPromotions } from "../services/catalog/catalogService";
 import { slotEnd } from "../services/slots/slotService";
@@ -22,11 +25,7 @@ import {
 import { OrderCard } from "../components/OrderCard";
 import { FulfillmentPicker } from "../components/FulfillmentPicker";
 import { useApp } from "../store/AppProvider";
-import {
-  clone,
-  currentCustomer,
-  visibleOrders,
-} from "../domain/repository";
+import { clone, currentCustomer, visibleOrders } from "../domain/repository";
 import {
   money,
   terminalStatuses,
@@ -139,9 +138,7 @@ export function ClientHomeScreen() {
         <HomeMetric
           title="Ver beneficios"
           amount={String(c.loyaltyPoints)}
-          caption={
-            c.membershipTier ? "Puntos · " + c.membershipTier : "Puntos"
-          }
+          caption={c.membershipTier ? "Puntos · " + c.membershipTier : "Puntos"}
           icon="star-outline"
           color="#B45309"
           onPress={() => navigation.navigate("ClientBenefits")}
@@ -201,17 +198,29 @@ export function ClientScheduleScreen({ route }: ScreenProps<"ClientSchedule">) {
       (o as unknown as { backendId?: string }).backendId ===
         route.params.orderId,
   );
-  return order ? (
+  return order && clientCanChangeSchedule(order.status) ? (
     <ScheduleEditor
       order={order}
-      initialLeg={route.params.leg}
       onClose={() =>
         navigation.popTo("ClientOrderDetail", { orderId: order.id })
       }
     />
   ) : (
     <Page>
-      <Empty text="Solicitud no disponible." />
+      <Body>
+        {order
+          ? "Solo puedes reprogramar la salida mientras tu pedido está en planta. Los horarios vencidos los gestiona la sede."
+          : "Solicitud no disponible."}
+      </Body>
+      <Button
+        label="Volver al detalle"
+        secondary
+        onPress={() =>
+          navigation.popTo("ClientOrderDetail", {
+            orderId: route.params.orderId,
+          })
+        }
+      />
     </Page>
   );
 }
@@ -222,131 +231,126 @@ function serverIdOf(order: Order): string | undefined {
   return isUuid(backendId) ? backendId : undefined;
 }
 
-function ScheduleEditor({ order, initialLeg, onClose }: { order: Order; initialLeg?: "INBOUND" | "OUTBOUND"; onClose(): void }) {
+function ScheduleEditor({ order, onClose }: { order: Order; onClose(): void }) {
   const { execute } = useApp(),
     a = useAction();
   const serverId = serverIdOf(order);
-  // Sede de la solicitud: las franjas nuevas deben ser de la misma sede.
-  const [facilityId, setFacilityId] = useState<string>();
+  const [detail, setDetail] = useState<BackendOrderDetails | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [leg, setLeg] = useState<Leg>(() =>
+    clone(order.fulfillmentPlan.outbound),
+  );
   useEffect(() => {
     if (!serverId) return;
     let active = true;
-    void orderService
-      .getOrder(serverId)
-      .then((raw) => {
-        if (active && raw?.facilityId) setFacilityId(raw.facilityId);
-      })
-      .catch(() => {
-        // Sin conexión: el servidor valida la sede al guardar.
-      });
+    const load = () =>
+      orderService
+        .getOrder(serverId)
+        .then((raw) => {
+          if (!active) return;
+          setDetail(raw);
+          setLoadError(false);
+          execute((repo) => repo.syncOrdersFromApi([raw]));
+        })
+        .catch(() => {
+          if (active) setLoadError(true);
+        });
+    void load();
+    const timer = setInterval(() => void load(), 20_000);
     return () => {
       active = false;
+      clearInterval(timer);
     };
   }, [serverId]);
+  const allowed = !loadError && clientCanReschedule(order, detail, !!serverId);
   const saveOnServer = (id: string) =>
     a.asyncRun(async () => {
       if (!isUuid(leg.timeSlotId))
-        throw new Error("Elige un horario disponible para continuar.");
-      // Versión al día: evita pisar un cambio que la sede o el chofer hicieron mientras tanto.
+        throw Error("Elige un horario disponible para continuar.");
       const fresh = await orderService.getOrder(id);
-      const original =
-        legName === "INBOUND"
-          ? order.fulfillmentPlan.inbound
-          : order.fulfillmentPlan.outbound;
+      setDetail(fresh);
+      execute((repo) => repo.syncOrdersFromApi([fresh]));
+      if (!clientCanReschedule(order, fresh, true))
+        throw Error(
+          "Tu pedido ya no permite este cambio. Administración o supervisión debe coordinar la reprogramación.",
+        );
+      const original = order.fulfillmentPlan.outbound;
       const addressChanged =
         isUuid(leg.addressId) && leg.addressFull !== original.addressFull;
       const updated = await orderService.rescheduleOrder(id, {
-        leg: legName,
+        leg: "OUTBOUND",
         slotId: leg.timeSlotId,
         ...(addressChanged ? { addressId: leg.addressId } : {}),
         expectedVersion: fresh.version,
       });
       execute((repo) => repo.syncOrdersFromApi([updated]));
     }, "Agenda actualizada.");
-  const [legName, setLegName] = useState<"INBOUND" | "OUTBOUND">(
-      initialLeg ?? (order.pickupNeedsScheduling ? "INBOUND" : "OUTBOUND"),
-    ),
-    [leg, setLeg] = useState<Leg>(() =>
-      clone(
-        (initialLeg ?? (order.pickupNeedsScheduling ? "INBOUND" : "OUTBOUND")) === "INBOUND"
-          ? order.fulfillmentPlan.inbound
-          : order.fulfillmentPlan.outbound,
-      ),
-    );
   return (
     <Page
       footer={
         <>
-          <Button
-            label="Guardar nueva agenda"
-            busy={a.busy}
-            disabled={!leg.addressFull || !leg.timeSlotId}
-            onPress={() => {
-              if (serverId) {
-                void saveOnServer(serverId).then((ok) => {
-                  if (ok) onClose();
-                });
-                return;
-              }
-              if (
-                a.run(
-                  () => execute((r) => r.changeLeg(order.id, legName, leg)),
-                  "Agenda actualizada.",
+          {allowed ? (
+            <Button
+              label="Guardar nueva agenda"
+              busy={a.busy}
+              disabled={!leg.addressFull || !leg.timeSlotId}
+              onPress={() => {
+                if (serverId) {
+                  void saveOnServer(serverId).then((ok) => {
+                    if (ok) onClose();
+                  });
+                  return;
+                }
+                if (
+                  a.run(
+                    () =>
+                      execute((repo) =>
+                        repo.changeLeg(order.id, "OUTBOUND", leg),
+                      ),
+                    "Agenda actualizada.",
+                  )
                 )
-              )
-                onClose();
-            }}
-          />
+                  onClose();
+              }}
+            />
+          ) : null}
           <Button label="Cerrar cambios" secondary onPress={onClose} />
         </>
       }
     >
       <Badge>{order.id}</Badge>
-      {order.pickupNeedsScheduling && (
+      {!allowed ? (
         <Body>
-          Tu ingreso en sede pendiente se reemplazó por recogida a domicilio.
-          Confirma dirección, fecha y horario para continuar.
+          {serverId && !detail && !loadError
+            ? "Consultando las condiciones de tu pedido…"
+            : loadError
+              ? "No pudimos consultar tu pedido. No se permiten cambios hasta actualizar la información."
+              : "La reprogramación ya no está disponible para el cliente. La sede debe coordinar los horarios vencidos."}
         </Body>
+      ) : (
+        <>
+          <Body>
+            Puedes cambiar la entrega o el retiro mientras tu pedido permanezca
+            en planta. Se conservan el tiempo de corte y los cupos disponibles.
+            Una franja vencida la reprograma administración o supervisión.
+          </Body>
+          <FulfillmentPicker
+            leg="OUTBOUND"
+            value={leg}
+            onChange={setLeg}
+            lockMethod={!!serverId}
+            facilityId={detail?.facilityId}
+            notBefore={
+              serverId && order.fulfillmentPlan.inbound.timeSlotId
+                ? slotEnd(
+                    order.fulfillmentPlan.inbound.scheduledDate,
+                    order.fulfillmentPlan.inbound.timeSlotText,
+                  )
+                : undefined
+            }
+          />
+        </>
       )}
-      <SegmentedControl
-        value={legName}
-        options={[
-          { value: "INBOUND", label: "Entrada · recogida a domicilio" },
-          { value: "OUTBOUND", label: "Salida · entrega o retiro en sede" },
-        ]}
-        onChange={(value) => {
-          setLegName(value);
-          setLeg(
-            clone(
-              value === "INBOUND"
-                ? order.fulfillmentPlan.inbound
-                : order.fulfillmentPlan.outbound,
-            ),
-          );
-        }}
-      />
-      <Body muted>
-        {serverId
-          ? "Puedes cambiar la dirección y el horario mientras el tramo no haya iniciado y falte más del tiempo de corte. Si ya tenías chofer y cambias el horario, la sede asignará uno nuevo."
-          : "Se requiere 60 minutos de anticipación y que el tramo no haya iniciado."}
-      </Body>
-      <FulfillmentPicker
-        leg={legName}
-        value={leg}
-        onChange={setLeg}
-        lockMethod={!!serverId}
-        facilityId={facilityId}
-        notBefore={
-          serverId &&
-          legName === "OUTBOUND" &&
-          order.fulfillmentPlan.inbound.timeSlotId
-            ? slotEnd(
-                order.fulfillmentPlan.inbound.scheduledDate,
-                order.fulfillmentPlan.inbound.timeSlotText,
-              )
-            : undefined
-        }
-      />
       {a.feedback}
     </Page>
   );

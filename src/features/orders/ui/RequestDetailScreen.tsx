@@ -23,7 +23,7 @@ import { useOrderBilling } from "../model/useOrderBilling";
 import {
   customerDetailRecords,
   paymentControlsOpen,
-  detailTracking,
+  clientCanReschedule,
   eventDate,
 } from "../model/detailPresentation";
 import {
@@ -113,9 +113,11 @@ export function ClientOrderDetailScreen({
         )}
       </Page>
     );
-  const tracking = detailTracking(order, billing.order);
-  const reschedule =
-    !closed && (tracking.requiresReschedule || order.pickupNeedsScheduling);
+  const canReschedule = clientCanReschedule(
+    order,
+    billing.error ? null : billing.order,
+    !!serverId,
+  );
   const pendingAdjustments =
     !paymentClosed &&
     billing.adjustments.some((item) => item.status === "PENDING_CUSTOMER");
@@ -129,7 +131,7 @@ export function ClientOrderDetailScreen({
     !pendingTransfer &&
     !billing.error &&
     !paymentClosed;
-  const paymentFooter = !reschedule && (pendingAdjustments || payable);
+  const paymentFooter = pendingAdjustments || payable;
   const scheduleTitle =
     order.fulfillmentPlan.outbound.method === "DRIVER"
       ? "Recogida y entrega"
@@ -180,25 +182,7 @@ export function ClientOrderDetailScreen({
         />
       }
       footer={
-        reschedule ? (
-          <>
-            <Body>Necesitamos actualizar tu horario</Body>
-            <Button
-              label="Seleccionar nuevo horario"
-              onPress={() =>
-                navigation.navigate("ClientSchedule", {
-                  orderId: order.id,
-                  leg:
-                    billing.order?.scheduling?.expiredLegs?.includes(
-                      "INBOUND",
-                    ) || order.pickupNeedsScheduling
-                      ? "INBOUND"
-                      : billing.order?.scheduling?.expiredLegs?.[0],
-                })
-              }
-            />
-          </>
-        ) : paymentFooter ? (
+        paymentFooter ? (
           <>
             <Body>
               {pendingAdjustments
@@ -490,18 +474,16 @@ export function ClientOrderDetailScreen({
         {sheet === "options" && !closed ? (
           <View style={{ gap: 8 }}>
             <Body style={detailUI.small}>{order.id}</Body>
-            <ListItem
-              title={
-                serverId
-                  ? "Reprogramar recogida o entrega"
-                  : "Cambiar modalidad o reprogramar"
-              }
-              icon="calendar-outline"
-              onPress={() => {
-                setSheet(null);
-                navigation.navigate("ClientSchedule", { orderId: order.id });
-              }}
-            />
+            {canReschedule ? (
+              <ListItem
+                title="Reprogramar entrega o retiro"
+                icon="calendar-outline"
+                onPress={() => {
+                  setSheet(null);
+                  navigation.navigate("ClientSchedule", { orderId: order.id });
+                }}
+              />
+            ) : null}
             <ListItem
               title="Consultar comprobantes"
               icon="document-text-outline"

@@ -17,7 +17,7 @@ export type Routes = {
   ClientProfile: undefined;
   ClientOrderDetail: { orderId: string };
   ClientOrderHistory: { orderId: string; timezone?: string };
-  ClientSchedule: { orderId: string; leg?: "INBOUND" | "OUTBOUND" };
+  ClientSchedule: { orderId: string };
   ClientTracking: { orderId: string };
   Chat: { orderId: string };
   ClientWallet: undefined;
