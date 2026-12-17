@@ -263,6 +263,7 @@ export interface OrderEtaApiResponse {
 }
 
 export interface BackendOrderDetails extends BackendOrderSummary {
+  transferProofs?: TransferProof[];
   customerId?: string;
   // Solo en el detalle: lo pagado y lo que falta pagar.
   amountPaid?: string | number;

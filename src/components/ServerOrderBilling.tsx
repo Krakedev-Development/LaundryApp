@@ -29,22 +29,34 @@ export function ServerOrderBilling({ orderId }: { orderId: string }) {
   const [order, setOrder] = useState<BackendOrderDetails | null>(null);
   const [adjustments, setAdjustments] = useState<PriceAdjustment[]>([]);
   const [transferProofs, setTransferProofs] = useState<TransferProof[]>([]);
+  const [paymentError, setPaymentError] = useState("");
   const [proofUri, setProofUri] = useState<string | undefined>();
   const [referenceNumber, setReferenceNumber] = useState("");
   const executeRef = useRef(execute);
   executeRef.current = execute;
 
   const load = useCallback(async () => {
-    const [detail, rows, proofs] = await Promise.all([
-      orderService.getOrder(orderId),
-      orderService.listAdjustments(orderId).catch(() => [] as PriceAdjustment[]),
-      orderService.listOrderTransferProofs(orderId).catch(() => [] as TransferProof[]),
-    ]);
-    if (!detail || typeof detail !== "object" || Array.isArray(detail) || !detail.id) return;
-    setOrder(detail);
-    setAdjustments(Array.isArray(rows) ? rows : []);
-    setTransferProofs(Array.isArray(proofs) ? proofs : []);
-    executeRef.current((repo) => repo.syncOrdersFromApi([detail]));
+    try {
+      const [detail, rows] = await Promise.all([
+        orderService.getOrder(orderId),
+        orderService.listAdjustments(orderId).catch(() => [] as PriceAdjustment[]),
+      ]);
+      if (!detail || typeof detail !== "object" || Array.isArray(detail) || !detail.id)
+        throw new Error("Detalle no disponible.");
+      // El detalle incluye evidencia y saldo de la misma lectura del servidor.
+      const proofs = Array.isArray(detail.transferProofs)
+        ? detail.transferProofs
+        : await orderService.listOrderTransferProofs(orderId);
+      if (!Array.isArray(proofs)) throw new Error("Comprobantes no disponibles.");
+      setOrder(detail);
+      setAdjustments(Array.isArray(rows) ? rows : []);
+      setTransferProofs(proofs);
+      setPaymentError("");
+      executeRef.current((repo) => repo.syncOrdersFromApi([detail]));
+    } catch (error) {
+      setPaymentError("No pudimos consultar el estado del pago. Actualiza antes de intentar pagar.");
+      throw error;
+    }
   }, [orderId]);
 
   useEffect(() => {
@@ -54,7 +66,11 @@ export function ServerOrderBilling({ orderId }: { orderId: string }) {
     return () => clearInterval(timer);
   }, [focused, load]);
 
-  if (!order) return null;
+  if (!order) return paymentError ? (
+    <Card style={{ gap: 12 }}><Title>Pagos y ajustes</Title><Body>{paymentError}</Body>
+      <Button label="Actualizar pago" busy={a.busy} onPress={() => void a.asyncRun(load)} />
+    </Card>
+  ) : null;
   const pending = adjustments.filter((x) => x.status === "PENDING_CUSTOMER");
   const decided = adjustments.filter((x) => x.status !== "PENDING_CUSTOMER");
   const due = amount(order.amountDue);
@@ -62,10 +78,12 @@ export function ServerOrderBilling({ orderId }: { orderId: string }) {
   const total = amount(order.total);
   const canPay = due > 0 && !CLOSED.includes(order.status);
   const transfer = order.paymentMethodKind === "TRANSFER";
-  const latestProof = transferProofs[0];
+  const pendingProof = transferProofs.find((proof) => proof.status === "PENDING_REVIEW");
+  const latestProof = pendingProof ?? transferProofs[0];
+  const canPayWithWallet = canPay && !pendingProof && !paymentError;
   const hasIncidentDiscount = adjustments.some((x) => x.type === "INCIDENT_DISCOUNT");
   const canUploadProof =
-    canPay &&
+    canPay && !paymentError &&
     (!latestProof || latestProof.status === "REJECTED");
 
   const decide = (adjustment: PriceAdjustment, approve: boolean) =>
@@ -76,6 +94,7 @@ export function ServerOrderBilling({ orderId }: { orderId: string }) {
 
   const pay = () =>
     a.asyncRun(async () => {
+      if (pendingProof || paymentError) throw new Error(paymentError || "Espera la revisión del comprobante antes de pagar con billetera.");
       await orderService.payOrder(orderId, order.version);
       await load();
     }, "Pago registrado.");
@@ -85,7 +104,8 @@ export function ServerOrderBilling({ orderId }: { orderId: string }) {
       if (!proofUri) {
         throw new Error("Adjunta la imagen del comprobante primero.");
       }
-      await orderService.uploadTransferProof(orderId, proofUri, referenceNumber);
+      const proof = await orderService.uploadTransferProof(orderId, proofUri, referenceNumber);
+      setTransferProofs((current) => [proof, ...current.filter((item) => item.id !== proof.id)]);
       setProofUri(undefined);
       setReferenceNumber("");
       await load();
@@ -97,6 +117,9 @@ export function ServerOrderBilling({ orderId }: { orderId: string }) {
     <Card style={{ gap: 12 }}>
       <Title>Pagos y ajustes</Title>
       {a.feedback}
+      {paymentError ? <View style={{ gap: 8 }}><Body>{paymentError}</Body>
+        <Button label="Actualizar pago" busy={a.busy} onPress={() => void a.asyncRun(load)} />
+      </View> : null}
 
       {order.status === "CUSTOMER_APPROVAL_PENDING" && pending.length > 0 && (
         <Body muted>
@@ -208,11 +231,11 @@ export function ServerOrderBilling({ orderId }: { orderId: string }) {
             </View>
           ) : transfer && latestProof?.status === "PENDING_REVIEW" ? (
             <Body muted>
-              Tu comprobante está siendo revisado por la sede. También puedes pagar ahora con tu
-              billetera si lo prefieres.
+              Tu comprobante está siendo revisado por la sede. Te avisaremos cuando termine la
+              verificación. No necesitas realizar otro pago mientras esté en revisión.
             </Body>
           ) : null}
-          <Button label="Pagar con billetera" secondary={transfer} busy={a.busy} onPress={() => void pay()} />
+          {canPayWithWallet ? <Button label="Pagar con billetera" secondary={transfer} busy={a.busy} onPress={() => void pay()} /> : null}
         </View>
       )}
     </Card>
