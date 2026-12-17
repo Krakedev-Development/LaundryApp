@@ -16,7 +16,8 @@ export type Routes = {
   ClientBenefits: undefined;
   ClientProfile: undefined;
   ClientOrderDetail: { orderId: string };
-  ClientSchedule: { orderId: string };
+  ClientOrderHistory: { orderId: string; timezone?: string };
+  ClientSchedule: { orderId: string; leg?: "INBOUND" | "OUTBOUND" };
   ClientTracking: { orderId: string };
   Chat: { orderId: string };
   ClientWallet: undefined;
@@ -53,6 +54,7 @@ export const titles: Record<keyof Routes, string> = {
   ClientBenefits: "Beneficios",
   ClientProfile: "Mi cuenta",
   ClientOrderDetail: "Detalle de solicitud",
+  ClientOrderHistory: "Historial completo",
   ClientSchedule: "Reprogramar solicitud",
   ClientTracking: "Seguimiento",
   Chat: "Chat del pedido",

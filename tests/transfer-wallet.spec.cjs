@@ -69,6 +69,7 @@ test('comprobante en revisión oculta billetera y la aprobación refresca el pag
 for (const status of [null, 'REJECTED']) {
   test(`billetera disponible ${status ? 'tras rechazo' : 'antes de enviar comprobante'}`, async ({ page }) => {
     const state = await open(page, status ? [proof(status)] : []);
+    await page.getByRole('button', { name: 'Pagar pedido', exact: true }).click();
     const pay = page.getByRole('button', { name: 'Pagar con billetera', exact: true });
     await expect(pay).toBeVisible();
     await pay.click();
