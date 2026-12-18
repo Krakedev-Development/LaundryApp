@@ -1,7 +1,9 @@
+import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { AppProvider } from "./src/store/AppProvider";
 import { MotionProvider } from "./src/design-system/MotionProvider";
+import { TransitionOverlay } from "./src/design-system/motion/TransitionOverlay";
 import { AppNavigation } from "./src/navigation/AppNavigation";
 export default function App() {
   return (
@@ -9,7 +11,10 @@ export default function App() {
       <StatusBar style="dark" />
       <MotionProvider>
         <AppProvider>
-          <AppNavigation />
+          <View style={{ flex: 1 }}>
+            <AppNavigation />
+            <TransitionOverlay />
+          </View>
         </AppProvider>
       </MotionProvider>
     </SafeAreaProvider>

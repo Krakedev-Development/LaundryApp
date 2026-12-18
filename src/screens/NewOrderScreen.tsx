@@ -5,7 +5,7 @@ import { tactile } from "../design-system/interaction";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { Page } from "../components/Page";
-import {
+import { contentColors,
   Badge,
   Body,
   Button,
@@ -19,7 +19,7 @@ import {
   ui,
   useAction,
   type IconName,
-} from "../components/ui";
+ } from "../components/ui";
 import { FulfillmentPicker } from "../components/FulfillmentPicker";
 import { requestStyles } from "../components/FulfillmentPresentation";
 import { ScheduledCheck, ScheduledInfo, scheduledStyles } from "../components/ScheduledPresentation";
@@ -723,7 +723,7 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
   if (confirmedId)
     return (
       <Page
-        backgroundColor="#F9FAFB"
+        backgroundColor={contentColors.background}
         contentContainerStyle={scheduledStyles.page}
       >
         <Card style={scheduledStyles.card}>
@@ -786,7 +786,7 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
   return (
     <Page
       scrollResetKey={step}
-      backgroundColor={step < 5 ? "#FFFFFF" : "#F9FAFB"}
+      backgroundColor={step < 5 ? contentColors.onPrimary : contentColors.background}
       onBack={() => (step > 1 ? setStep(step - 1) : navigation.goBack())}
       footer={
         <>
@@ -1136,7 +1136,7 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
               </View>
               {appliedPromo && (
                 <View style={confirmationStyles.promoApplied}>
-                  <Icon name="checkmark-circle" size={16} color="#10B981" />
+                  <Icon name="checkmark-circle" size={16} color={contentColors.success} />
                   <Text style={confirmationStyles.promoText}>
                     {appliedPromo}
                   </Text>

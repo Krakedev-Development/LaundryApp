@@ -8,7 +8,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { Badge, Body, Button, Card, Icon, Title } from "./ui";
+import { contentColors, Badge, Body, Button, Card, Icon, Title  } from "./ui";
 import { money } from "../domain/models";
 import {
   fetchIncidentPhotoBlobUrl,
@@ -95,7 +95,7 @@ function IncidentPhotoGallery({
                   width: 112,
                   height: 84,
                   borderRadius: 10,
-                  backgroundColor: "#E2E8F0",
+                  backgroundColor: contentColors.border,
                 }}
                 resizeMode="cover"
               />
@@ -107,7 +107,7 @@ function IncidentPhotoGallery({
                 width: 112,
                 height: 84,
                 borderRadius: 10,
-                backgroundColor: "#F1F5F9",
+                backgroundColor: contentColors.soft,
                 alignItems: "center",
                 justifyContent: "center",
               }}
@@ -199,12 +199,12 @@ export function ServerOrderIncidents({
         gap: 12,
         shadowOpacity: 0,
         elevation: 0,
-        borderColor: "#D6DFEA",
-        backgroundColor: "#FFFFFF",
+        borderColor: contentColors.border,
+        backgroundColor: contentColors.surface,
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Icon name="alert-circle-outline" size={18} color="#B45309" />
+        <Icon name="alert-circle-outline" size={18} color={contentColors.warning} />
         <Title>Incidencias registradas ({incidents.length})</Title>
       </View>
 
@@ -236,9 +236,9 @@ export function ServerOrderIncidents({
                   gap: 6,
                   padding: 10,
                   borderRadius: 10,
-                  backgroundColor: "#FFFFFF",
+                  backgroundColor: contentColors.surface,
                   borderWidth: 1,
-                  borderColor: "#FDE68A",
+                  borderColor: contentColors.warningSoft,
                 }}
               >
                 <View
@@ -263,7 +263,7 @@ export function ServerOrderIncidents({
                 {(inc.adjustments?.length ?? 0) > 0 && (
                   <View style={{ gap: 4, marginTop: 4 }}>
                     {inc.adjustments!.map((adj) => (
-                      <Body key={adj.id} style={{ color: "#047857" }}>
+                      <Body key={adj.id} style={{ color: contentColors.success }}>
                         {adj.status === "APPROVED"
                           ? "Descuento aplicado"
                           : adj.status === "REJECTED"
@@ -303,9 +303,9 @@ export function ServerOrderIncidents({
                 gap: 6,
                 padding: 10,
                 borderRadius: 10,
-                backgroundColor: "#FFFFFF",
+                backgroundColor: contentColors.surface,
                 borderWidth: 1,
-                borderColor: "#FDE68A",
+                borderColor: contentColors.warningSoft,
               }}
             >
               <View
@@ -328,7 +328,7 @@ export function ServerOrderIncidents({
               {(inc.adjustments?.length ?? 0) > 0 && (
                 <View style={{ gap: 4, marginTop: 4 }}>
                   {inc.adjustments!.map((adj) => (
-                    <Body key={adj.id} style={{ color: "#047857" }}>
+                    <Body key={adj.id} style={{ color: contentColors.success }}>
                       {adj.status === "APPROVED"
                         ? "Descuento aplicado"
                         : adj.status === "REJECTED"

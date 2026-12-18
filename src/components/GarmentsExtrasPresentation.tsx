@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Card, Icon, type IconName } from "./ui";
+import { contentColors, Card, Icon, type IconName  } from "./ui";
 
 export function GarmentSurface({
   icon,
@@ -15,7 +15,7 @@ export function GarmentSurface({
     <Card style={garmentStyles.garment}>
       <View style={garmentStyles.garmentTop}>
         <View style={garmentStyles.icon}>
-          <Icon name={icon} size={22} color="#143F73" />
+          <Icon name={icon} size={22} color={contentColors.primary} />
         </View>
         <View style={garmentStyles.info}>{children}</View>
       </View>
@@ -25,10 +25,10 @@ export function GarmentSurface({
 }
 
 const tones: Record<string, { color: string; icon: IconName }> = {
-  "ext-1": { color: "#2563EB", icon: "layers-outline" },
-  "ext-2": { color: "#0284C7", icon: "flower-outline" },
+  "ext-1": { color: contentColors.primary, icon: "layers-outline" },
+  "ext-2": { color: contentColors.aqua, icon: "flower-outline" },
   "ext-3": { color: "#7C3AED", icon: "bag-outline" },
-  "ext-4": { color: "#059669", icon: "shield-checkmark-outline" },
+  "ext-4": { color: contentColors.success, icon: "shield-checkmark-outline" },
 };
 export const extraTone = (id: string, name = "") => {
   if (tones[id]) return tones[id];
@@ -40,7 +40,7 @@ export const extraTone = (id: string, name = "") => {
   if (label.includes("hipoalerg") || label.includes("suavizante"))
     return tones["ext-4"];
   if (label.includes("desmanch"))
-    return { color: "#2563EB", icon: "sparkles-outline" as IconName };
+    return { color: contentColors.primary, icon: "sparkles-outline" as IconName };
   return tones["ext-1"];
 };
 
@@ -72,7 +72,7 @@ export function ExtraContent({
         <Icon
           name={tone.icon}
           size={20}
-          color={checked ? "#FFFFFF" : tone.color}
+          color={checked ? contentColors.onPrimary : tone.color}
         />
       </View>
       <View style={garmentStyles.info}>
@@ -89,7 +89,7 @@ export function ExtraContent({
             checked && { backgroundColor: tone.color, borderColor: tone.color },
           ]}
         >
-          {checked && <Icon name="checkmark" size={14} color="#FFFFFF" />}
+          {checked && <Icon name="checkmark" size={14} color={contentColors.onPrimary} />}
         </View>
       </View>
     </>
@@ -98,20 +98,20 @@ export function ExtraContent({
 
 export const garmentStyles = StyleSheet.create({
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: contentColors.surface,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: contentColors.border,
     borderRadius: 14,
     padding: 16,
     gap: 12,
-    shadowColor: "#0F172A",
+    shadowColor: contentColors.text,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.03,
     shadowRadius: 6,
     elevation: 1,
   },
   catalog: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: contentColors.surface,
     padding: 0,
     gap: 10,
     shadowOpacity: 0,
@@ -121,12 +121,12 @@ export const garmentStyles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 21,
     fontWeight: "700",
-    color: "#1E293B",
+    color: contentColors.text,
   },
   garment: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: contentColors.background,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: contentColors.border,
     borderRadius: 14,
     padding: 14,
     gap: 10,
@@ -138,17 +138,17 @@ export const garmentStyles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 12,
-    backgroundColor: "#EFF6FF",
+    backgroundColor: contentColors.infoSoft,
     alignItems: "center",
     justifyContent: "center",
   },
   info: { flex: 1, minWidth: 0, gap: 3 },
-  name: { fontSize: 15, lineHeight: 21, fontWeight: "700", color: "#0F172A" },
-  description: { fontSize: 12.5, lineHeight: 18, color: "#64748B" },
+  name: { fontSize: 15, lineHeight: 21, fontWeight: "700", color: contentColors.text },
+  description: { fontSize: 12.5, lineHeight: 18, color: contentColors.muted },
   service: {
     fontSize: 11.5,
     lineHeight: 17,
-    color: "#143F73",
+    color: contentColors.primary,
     fontWeight: "700",
   },
   controls: {
@@ -157,60 +157,60 @@ export const garmentStyles = StyleSheet.create({
     justifyContent: "flex-end",
     gap: 12,
     borderTopWidth: 1,
-    borderTopColor: "#EDF2F7",
+    borderTopColor: contentColors.soft,
     paddingTop: 8,
   },
   quantityButton: {
     borderWidth: 1.5,
-    borderColor: "#2563EB",
+    borderColor: contentColors.primary,
     borderRadius: 24,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: contentColors.surface,
   },
   quantity: {
     fontSize: 22,
     lineHeight: 30,
     fontWeight: "800",
-    color: "#0F172A",
+    color: contentColors.text,
     minWidth: 36,
     textAlign: "center",
     fontVariant: ["tabular-nums"],
   },
   choice: {
     borderWidth: 1.5,
-    borderColor: "#E2E8F0",
+    borderColor: contentColors.border,
     borderRadius: 12,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: contentColors.background,
     padding: 13,
   },
-  selectedChoice: { borderColor: "#3B82F6", backgroundColor: "#EFF6FF" },
+  selectedChoice: { borderColor: contentColors.focus, backgroundColor: contentColors.infoSoft },
   choiceText: { fontSize: 13.5, lineHeight: 19, fontWeight: "700" },
   input: {
     borderRadius: 10,
     padding: 12,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: contentColors.background,
     fontSize: 16,
     fontVariant: ["tabular-nums"],
   },
-  label: { fontSize: 13, lineHeight: 19, fontWeight: "700", color: "#334155" },
+  label: { fontSize: 13, lineHeight: 19, fontWeight: "700", color: contentColors.text },
   extra: {
     flexWrap: "nowrap",
     alignItems: "center",
     gap: 12,
     borderWidth: 1.5,
-    borderColor: "#E2E8F0",
+    borderColor: contentColors.border,
     borderRadius: 14,
     padding: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: contentColors.surface,
   },
   selectedExtra: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: contentColors.background,
     borderWidth: 2,
   },
   extraName: {
     fontSize: 14.5,
     lineHeight: 20,
     fontWeight: "700",
-    color: "#0F172A",
+    color: contentColors.text,
   },
   extraRight: { alignItems: "flex-end", gap: 6 },
   extraPrice: {
@@ -224,9 +224,9 @@ export const garmentStyles = StyleSheet.create({
     height: 22,
     borderRadius: 6,
     borderWidth: 1.5,
-    borderColor: "#CBD5E1",
+    borderColor: contentColors.border,
     alignItems: "center",
     justifyContent: "center",
   },
-  next: { backgroundColor: "#143F73", borderRadius: 12, padding: 16 },
+  next: { backgroundColor: contentColors.primary, borderRadius: 12, padding: 16 },
 });

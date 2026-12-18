@@ -140,7 +140,7 @@ export function ClientHomeScreen() {
           amount={String(c.loyaltyPoints)}
           caption={c.membershipTier ? "Puntos · " + c.membershipTier : "Puntos"}
           icon="star-outline"
-          color="#B45309"
+          color={contentColors.warning}
           onPress={() => navigation.navigate("ClientBenefits")}
         />
       </Card>

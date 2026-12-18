@@ -3,6 +3,8 @@ import { AppState } from "react-native";
 import { Page } from "../../components/Page";
 import { Badge, Body, Button, Card, Icon, Title, useAction } from "../../components/ui";
 import { useApp } from "../../store/AppProvider";
+import { useReducedMotion } from "../../design-system/MotionProvider";
+import { logoutWithBubbles } from "../../design-system/motion/sessionActions";
 import { kycService } from "../../services/kyc/kycService";
 
 const POLL_MS = 30_000;
@@ -10,6 +12,7 @@ const POLL_MS = 30_000;
 // El cliente puede entrar a su cuenta, pero no operar hasta que el administrador apruebe.
 export function KycPendingScreen() {
   const { execute } = useApp();
+  const reduced = useReducedMotion();
   const a = useAction();
 
   const refresh = useCallback(async () => {
@@ -52,7 +55,7 @@ export function KycPendingScreen() {
         <Button
           label="Cerrar sesión"
           secondary
-          onPress={() => execute((r) => r.logout())}
+          onPress={() => logoutWithBubbles(() => execute((r) => r.logout()), reduced)}
         />
       </Card>
     </Page>

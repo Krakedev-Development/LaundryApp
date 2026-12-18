@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { Icon, type IconName } from "./ui";
+import { contentColors, Icon, type IconName  } from "./ui";
 
 /** Confirmation surfaces from 4fa1bd3; agenda, prices and submission stay current. */
 export function ConfirmationGroup({
@@ -13,7 +13,7 @@ export function ConfirmationGroup({
   return (
     <View style={confirmationStyles.agendaRow}>
       <View style={confirmationStyles.agendaIconWrap}>
-        <Icon name={icon} size={15} color="#143F73" />
+        <Icon name={icon} size={15} color={contentColors.primary} />
       </View>
       <View style={confirmationStyles.agendaContent}>{children}</View>
     </View>
@@ -22,13 +22,13 @@ export function ConfirmationGroup({
 
 export const confirmationStyles = StyleSheet.create({
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: contentColors.surface,
     borderRadius: 14,
     padding: 16,
     gap: 10,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#0F172A",
+    borderColor: contentColors.border,
+    shadowColor: contentColors.text,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 8,
@@ -38,7 +38,7 @@ export const confirmationStyles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     fontWeight: "700",
-    color: "#1E293B",
+    color: contentColors.text,
   },
   agendaRow: {
     flexDirection: "row",
@@ -46,13 +46,13 @@ export const confirmationStyles = StyleSheet.create({
     gap: 10,
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: contentColors.soft,
   },
   agendaIconWrap: {
     width: 28,
     height: 28,
     borderRadius: 8,
-    backgroundColor: "#EFF6FF",
+    backgroundColor: contentColors.infoSoft,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 2,
@@ -62,36 +62,36 @@ export const confirmationStyles = StyleSheet.create({
     fontSize: 13.5,
     lineHeight: 19,
     fontWeight: "700",
-    color: "#0F172A",
+    color: contentColors.text,
   },
   caption: {
     fontSize: 12,
     lineHeight: 18,
-    color: "#64748B",
+    color: contentColors.muted,
     fontVariant: ["tabular-nums"],
   },
   notice: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: contentColors.background,
     borderRadius: 10,
     padding: 12,
     fontSize: 12,
     lineHeight: 18,
-    color: "#64748B",
+    color: contentColors.muted,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: contentColors.border,
   },
   promoRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   promoField: { flex: 1, minWidth: 0 },
-  label: { fontSize: 12, lineHeight: 18, fontWeight: "700", color: "#334155" },
+  label: { fontSize: 12, lineHeight: 18, fontWeight: "700", color: contentColors.text },
   input: {
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: contentColors.surface,
   },
   apply: {
-    backgroundColor: "#143F73",
+    backgroundColor: contentColors.primary,
     borderRadius: 10,
     width: 124,
     paddingHorizontal: 10,
@@ -102,7 +102,7 @@ export const confirmationStyles = StyleSheet.create({
     fontSize: 13.5,
     lineHeight: 19,
     fontWeight: "700",
-    color: "#059669",
+    color: contentColors.success,
   },
   priceRow: {
     flexDirection: "row",
@@ -112,18 +112,18 @@ export const confirmationStyles = StyleSheet.create({
     gap: 8,
     paddingVertical: 6,
   },
-  priceLabel: { fontSize: 14, lineHeight: 20, color: "#64748B", flexShrink: 1 },
+  priceLabel: { fontSize: 14, lineHeight: 20, color: contentColors.muted, flexShrink: 1 },
   priceValue: {
     fontSize: 14,
     lineHeight: 20,
     fontWeight: "700",
-    color: "#0F172A",
+    color: contentColors.text,
     fontVariant: ["tabular-nums"],
   },
-  discount: { color: "#059669" },
+  discount: { color: contentColors.success },
   totalRow: {
     borderTopWidth: 1.5,
-    borderTopColor: "#E2E8F0",
+    borderTopColor: contentColors.border,
     marginTop: 6,
     paddingTop: 12,
   },
@@ -131,23 +131,23 @@ export const confirmationStyles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
     fontWeight: "800",
-    color: "#0F172A",
+    color: contentColors.text,
   },
   totalAmount: {
     fontSize: 21,
     lineHeight: 28,
     fontWeight: "800",
-    color: "#143F73",
+    color: contentColors.primary,
     fontVariant: ["tabular-nums"],
   },
   paymentChoice: {
     borderWidth: 1.5,
-    borderColor: "#E2E8F0",
+    borderColor: contentColors.border,
     borderRadius: 12,
     padding: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: contentColors.surface,
   },
-  paymentSelected: { borderColor: "#3B82F6", backgroundColor: "#EFF6FF" },
+  paymentSelected: { borderColor: contentColors.focus, backgroundColor: contentColors.infoSoft },
   paymentText: { fontSize: 13.5, lineHeight: 19, fontWeight: "600" },
-  confirm: { backgroundColor: "#143F73", borderRadius: 12, padding: 16 },
+  confirm: { backgroundColor: contentColors.primary, borderRadius: 12, padding: 16 },
 });

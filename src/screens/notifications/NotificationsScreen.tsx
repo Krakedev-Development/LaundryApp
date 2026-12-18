@@ -3,7 +3,7 @@ import { SegmentedControl } from "../../components/presentation";
 import { useCallback, useEffect, useState } from "react";
 import { FlatList, View } from "react-native";
 import { Page } from "../../components/Page";
-import { Body, Button } from "../../components/ui";
+import { contentColors, Body, Button  } from "../../components/ui";
 import {
   NotificationCard,
   NotificationsEmptyState,
@@ -104,7 +104,7 @@ export function NotificationsScreen() {
         ) : null}
       </View>
       {error ? (
-        <Body style={{ color: "#B91C1C", fontSize: 12 }}>{error}</Body>
+        <Body style={{ color: contentColors.danger, fontSize: 12 }}>{error}</Body>
       ) : null}
       <FlatList
         data={notifications}

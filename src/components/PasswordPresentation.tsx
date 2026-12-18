@@ -55,14 +55,14 @@ export const passwordStyles = StyleSheet.create({
     shadowOpacity: 0,
     elevation: 0,
   },
-  label: { fontSize: 12, lineHeight: 18, fontWeight: "700", color: "#64748B" },
+  label: { fontSize: 12, lineHeight: 18, fontWeight: "700", color: theme.colors.muted },
   input: {
     borderRadius: 10,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: theme.colors.background,
     paddingLeft: 14,
     paddingVertical: 12,
     fontSize: 15,
-    color: "#111827",
+    color: theme.colors.text,
   },
   requirement: { fontSize: 12, lineHeight: 18 },
   saveAction: {

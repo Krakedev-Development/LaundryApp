@@ -1,12 +1,12 @@
 import { View } from "react-native";
-import {
+import { contentColors,
   Badge,
   Body,
   Button,
   Icon,
   Title,
   useAction,
-} from "../../../components/ui";
+ } from "../../../components/ui";
 import { useApp } from "../../../store/AppProvider";
 import { money, terminalStatuses, type Order } from "../../../domain/models";
 import { detailStyles } from "../../../components/OrderDetailPresentation";
@@ -27,7 +27,7 @@ export function LegacyOrderPayment({
       {order.adjustments.map((adj) => (
         <View key={adj.id} style={detailStyles.warning}>
           <View style={detailStyles.warningHeader}>
-            <Icon name="warning-outline" size={16} color="#D97706" />
+            <Icon name="warning-outline" size={16} color={contentColors.warning} />
             <Title style={detailStyles.warningTitle}>
               Ajuste de planta · {money(adj.amountDifference)}
             </Title>

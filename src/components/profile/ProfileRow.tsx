@@ -4,12 +4,12 @@ import { tactile } from "../../design-system/interaction";
 import { Icon, type IconName } from "../ui";
 
 const tones = {
-  blue: { ink: "#1D4ED8", background: "#EFF6FF" },
-  green: { ink: "#15803D", background: "#F0FDF4" },
+  blue: { ink: theme.colors.primary, background: theme.colors.infoSoft },
+  green: { ink: theme.colors.success, background: theme.colors.successSoft },
   purple: { ink: "#7C3AED", background: "#F5F3FF" },
-  amber: { ink: "#B45309", background: "#FFFBEB" },
-  red: { ink: "#DC2626", background: "#FEF2F2" },
-  gray: { ink: "#6B7280", background: "#F3F4F6" },
+  amber: { ink: theme.colors.warning, background: theme.colors.warningSoft },
+  red: { ink: theme.colors.danger, background: theme.colors.dangerSoft },
+  gray: { ink: theme.colors.muted, background: theme.colors.soft },
 };
 export function ProfileRow({
   title,
@@ -53,7 +53,7 @@ export function ProfileRow({
         {subtitle ? <Text style={styles.balanceAmount}>{subtitle}</Text> : null}
       </View>
       <View style={styles.chevronBadge}>
-        <Icon name="chevron-forward" size={15} color="#64748B" />
+        <Icon name="chevron-forward" size={15} color={theme.colors.muted} />
       </View>
     </Pressable>
   );
@@ -67,10 +67,10 @@ const styles = StyleSheet.create({
     minHeight: 64,
   },
   rowPressed: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: theme.colors.background,
     transform: [{ scale: 0.99 }],
   },
-  rowDivider: { borderBottomWidth: 1, borderBottomColor: "#F1F5F9" },
+  rowDivider: { borderBottomWidth: 1, borderBottomColor: theme.colors.soft },
   iconBox: {
     width: 38,
     height: 38,
@@ -83,21 +83,21 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 21,
     fontWeight: "600",
-    color: "#1E293B",
+    color: theme.colors.text,
   },
   balanceLabel: { fontSize: 12, lineHeight: 18, color: theme.colors.muted },
   balanceAmount: {
     fontSize: 20,
     lineHeight: 27,
     fontWeight: "800",
-    color: "#143F73",
+    color: theme.colors.primary,
     fontVariant: ["tabular-nums"],
   },
   chevronBadge: {
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: theme.colors.background,
     alignItems: "center",
     justifyContent: "center",
   },

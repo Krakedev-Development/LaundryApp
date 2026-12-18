@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { Badge, Body, Button, Card, Field, Title } from "./ui";
+import { contentColors, Badge, Body, Button, Card, Field, Title  } from "./ui";
 import { PhotoAttachment } from "./PhotoAttachment";
 import { money } from "../domain/models";
 import { paymentControlsOpen } from "../features/orders/model/detailPresentation";
@@ -171,7 +171,7 @@ export function OrderBillingPanel({
               gap: 4,
               padding: isIncident ? 10 : 0,
               borderRadius: isIncident ? 10 : 0,
-              backgroundColor: isIncident ? "#ECFDF5" : "transparent",
+              backgroundColor: isIncident ? contentColors.successSoft : "transparent",
             }}
           >
             {isIncident ? <Badge>Descuento por incidencia</Badge> : null}
@@ -211,7 +211,7 @@ export function OrderBillingPanel({
               : ""}
           </Body>
           {latestProof.status === "REJECTED" && latestProof.rejectionReason ? (
-            <Body style={{ color: "#B91C1C" }}>
+            <Body style={{ color: contentColors.danger }}>
               Motivo: {latestProof.rejectionReason}. Sube un nuevo comprobante
               para verificar tu pago.
             </Body>

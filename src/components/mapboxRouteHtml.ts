@@ -1,5 +1,6 @@
 import { MAPBOX_STYLES } from "../config/mapbox";
 import type { MapThemeMode } from "./routeMapShared";
+import { mapColors } from "./routeMapShared";
 
 export interface MapboxRouteHtmlParams {
   accessToken: string;
@@ -49,27 +50,27 @@ export function buildRouteMapboxHtml(params: MapboxRouteHtmlParams): string {
   <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet" />
   <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
   <style>
-    html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #F8FAFC; }
+    html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: ${mapColors.tacticalText}; }
     .mapboxgl-ctrl-logo, .mapboxgl-ctrl-attrib { display: none !important; }
     .dest-pin {
       width: 18px; height: 18px; border-radius: 50%;
-      background: #10B981; border: 3px solid #FFFFFF;
+      background: ${mapColors.success}; border: 3px solid ${mapColors.white};
       box-shadow: 0 2px 8px rgba(0,0,0,0.25);
     }
     .facility-pin {
       width: 14px; height: 14px; border-radius: 4px;
-      background: #4F46E5; border: 2px solid #FFFFFF;
+      background: #4F46E5; border: 2px solid ${mapColors.white};
       box-shadow: 0 2px 6px rgba(0,0,0,0.2);
     }
     .driver-wrap {
       display: flex; flex-direction: column; align-items: center;
     }
     .driver-tag {
-      background: rgba(255, 255, 255, 0.95); color: #0F172A;
+      background: rgba(255, 255, 255, 0.95); color: ${mapColors.lightText};
       font-family: -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: 11px; font-weight: 700; padding: 2px 7px;
       border-radius: 10px; margin-bottom: 4px; white-space: nowrap;
-      border: 1px solid rgba(20, 63, 115, 0.2);
+      border: 1px solid rgba(13, 62, 124, 0.2);
       box-shadow: 0 2px 4px rgba(0,0,0,0.1);
     }
     .driver-arrow {
@@ -122,9 +123,9 @@ export function buildRouteMapboxHtml(params: MapboxRouteHtmlParams): string {
     driverArrow.className = 'driver-arrow';
     driverArrow.innerHTML =
       '<svg width="32" height="32" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">' +
-      '<circle cx="18" cy="18" r="16" fill="#0EA5E9" fill-opacity="0.22"/>' +
-      '<circle cx="18" cy="18" r="11" fill="#0284C7" stroke="#FFFFFF" stroke-width="2.5"/>' +
-      '<path d="M18 9 L23 22 L18 19 L13 22 Z" fill="#FFFFFF"/>' +
+      '<circle cx="18" cy="18" r="16" fill="${mapColors.lightAccent}" fill-opacity="0.22"/>' +
+      '<circle cx="18" cy="18" r="11" fill="${mapColors.lightAccent}" stroke="${mapColors.white}" stroke-width="2.5"/>' +
+      '<path d="M18 9 L23 22 L18 19 L13 22 Z" fill="${mapColors.white}"/>' +
       '</svg>';
     driverWrap.appendChild(driverTag);
     driverWrap.appendChild(driverArrow);
@@ -156,14 +157,14 @@ export function buildRouteMapboxHtml(params: MapboxRouteHtmlParams): string {
         type: 'line',
         source: 'active-route',
         layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: { 'line-color': '#0369A1', 'line-width': 7, 'line-opacity': 0.45 }
+        paint: { 'line-color': '${mapColors.lightLine}', 'line-width': 7, 'line-opacity': 0.45 }
       });
       map.addLayer({
         id: 'active-route-line',
         type: 'line',
         source: 'active-route',
         layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: { 'line-color': '#38BDF8', 'line-width': 4 }
+        paint: { 'line-color': '${mapColors.tacticalLine}', 'line-width': 4 }
       });
     }
 

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { SectionList, View } from "react-native";
 import { Page } from "../../../components/Page";
-import { Body, Button } from "../../../components/ui";
+import { contentColors, Body, Button  } from "../../../components/ui";
 import { useApp } from "../../../store/AppProvider";
 import { visibleOrders } from "../../../domain/repository";
 import { useLaundryNavigation } from "../../../navigation/useLaundryNavigation";
@@ -72,7 +72,7 @@ export function ClientOrderHistoryScreen({
         accessibilityLabel="Historial completo del pedido"
         ListEmptyComponent={<Body>Aún no hay actividad disponible.</Body>}
         renderSectionHeader={({ section }) => (
-          <View style={{ backgroundColor: "#FFFFFF", paddingVertical: 10 }}>
+          <View style={{ backgroundColor: contentColors.surface, paddingVertical: 10 }}>
             <Body style={{ ...detailUI.small, fontWeight: "600" }}>
               {section.title}
             </Body>
