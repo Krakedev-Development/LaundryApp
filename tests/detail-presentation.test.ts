@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  clientCanReschedule,
   customerDetailRecords,
   paymentControlsOpen,
   detailTracking,
@@ -148,50 +147,4 @@ test("cierre logístico no añade un bloqueo financiero que no existe en el serv
   assert.equal(paymentControlsOpen("CLOSED"), true);
   assert.equal(paymentControlsOpen("COMPLETED"), false);
   assert.equal(paymentControlsOpen("CANCELLED"), false);
-});
-
-test("el cliente sólo cambia salida en planta, nunca franjas vencidas o datos sin consultar", () => {
-  const makeRaw = () =>
-    ({
-      status: "IN_PROCESS",
-      scheduling: {
-        requiresReschedule: false,
-        expiredLegs: [],
-        timezone: "America/Guayaquil",
-      },
-      legs: [
-        { kind: "OUTBOUND", slot: { date: "2026-12-18", endTime: "12:00" } },
-      ],
-    }) as unknown as import("../src/services/orders/orderService").BackendOrderDetails;
-  const now = Date.parse("2026-12-17T15:00:00Z");
-  const order = make("IN_PROCESS");
-  const raw = makeRaw();
-  assert.equal(clientCanReschedule(order, raw, true, now), true);
-  assert.equal(clientCanReschedule(order, null, true, now), false);
-  for (const status of [
-    "CONFIRMED",
-    "PICKUP_ASSIGNED",
-    "HEADING_TO_PICKUP",
-    "PICKED_UP",
-    "HEADING_TO_FACILITY",
-    "OUT_FOR_DELIVERY",
-    "CANCELLED",
-    "COMPLETED",
-  ]) {
-    raw.status = status;
-    assert.equal(clientCanReschedule(order, raw, true, now), false, status);
-  }
-  raw.status = "IN_PROCESS";
-  raw.scheduling!.expiredLegs = ["OUTBOUND"];
-  assert.equal(clientCanReschedule(order, raw, true, now), false);
-  raw.scheduling!.expiredLegs = [];
-  raw.legs![0].slot!.date = "2026-12-17";
-  assert.equal(
-    clientCanReschedule(order, raw, true, Date.parse("2026-12-17T17:00:00Z")),
-    false,
-  );
-  assert.equal(
-    clientCanReschedule(order, raw, true, Date.parse("2026-12-17T16:59:00Z")),
-    true,
-  );
 });

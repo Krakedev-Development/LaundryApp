@@ -232,7 +232,7 @@ for (const [status, mode, type] of [
     if (status === "READY_FOR_PICKUP")
       await capture(page, "after-ready-pickup");
   });
-test("horario vencido no ofrece reprogramación al cliente", async ({
+test("reprogramación responde a la señal del servidor y usa la navegación existente", async ({
   page,
 }) => {
   await page.clock.install();
@@ -240,67 +240,30 @@ test("horario vencido no ofrece reprogramación al cliente", async ({
     ...rich,
     status: "CONFIRMED",
   });
-  state.order.scheduling.requiresReschedule = true;
-  state.order.scheduling.expiredLegs = ["INBOUND"];
-  state.order.version++;
-  await page.clock.fastForward(21_000);
   await expect(
     page.getByRole("button", {
       name: "Seleccionar nuevo horario",
       exact: true,
     }),
   ).toHaveCount(0);
-  await expect(
-    page.getByText("Necesitamos actualizar tu horario", { exact: true }),
-  ).toHaveCount(0);
+  state.order.scheduling.requiresReschedule = true;
+  state.order.scheduling.expiredLegs = ["INBOUND"];
+  state.order.version++;
+  await page.clock.fastForward(21_000);
   await page
-    .getByRole("button", { name: "Opciones de solicitud", exact: true })
+    .getByRole("button", { name: "Seleccionar nuevo horario", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: /Reprogramar|Cambiar modalidad/ }),
-  ).toHaveCount(0);
-  expect(state.writes).toEqual([]);
-});
-
-test("en planta sólo permite modificar salida y se bloquea si la franja vence durante la edición", async ({
-  page,
-}) => {
-  await page.clock.install();
-  const state = await open(page, [proof("APPROVED")], false, {
-    ...rich,
-    status: "IN_PROCESS",
-  });
-  await page
-    .getByRole("button", { name: "Opciones de solicitud", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Reprogramar entrega o retiro", exact: true })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Guardar nueva agenda", exact: true }),
+    page.getByRole("heading", { name: "Reprogramar solicitud", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("radio", {
       name: "Entrada · recogida a domicilio",
       exact: true,
     }),
-  ).toHaveCount(0);
-  state.order.scheduling.requiresReschedule = false;
-  state.order.scheduling.expiredLegs = ["OUTBOUND"];
-  state.order.legs[1].slot.date = "2000-01-01";
-  await page.clock.fastForward(21_000);
-  await expect(
-    page.getByRole("button", { name: "Guardar nueva agenda", exact: true }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByText(
-      "La reprogramación ya no está disponible para el cliente. La sede debe coordinar los horarios vencidos.",
-      { exact: true },
-    ),
-  ).toBeVisible();
+  ).toBeChecked();
   expect(state.writes).toEqual([]);
 });
-
 test("fallo de actualización conserva datos y bloquea billetera hasta reintentar", async ({
   page,
 }) => {

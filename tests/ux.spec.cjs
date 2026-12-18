@@ -325,12 +325,68 @@ test("tracking without server data shows the error, and the code stays available
     page.getByText("Código actualizado.", { exact: true }),
   ).toBeVisible();
 });
-test("cliente con recogida en curso no puede abrir reprogramación", async ({ page }) => {
-  await page.getByRole("button", { name: "Ver detalle de SOL-4587", exact: true }).click();
-  await page.getByRole("button", { name: "Opciones de solicitud", exact: true }).click();
-  await expect(page.getByRole("button", { name: /Cambiar modalidad|Reprogramar/ })).toHaveCount(0);
+test("schedule is a focused screen; saving an outbound change returns to the existing detail", async ({
+  page,
+}) => {
+  await page
+    .getByRole("button", { name: "Ver detalle de SOL-4587", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Opciones de solicitud", exact: true })
+    .click();
+  await page
+    .getByRole("button", {
+      name: "Cambiar modalidad o reprogramar",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Reprogramar solicitud", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("radio", { name: "Pick up · retiro en sede", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Guardar nueva agenda", exact: true }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Elegir sede", exact: true }).click();
+  await page
+    .getByRole("radio", { name: /^Sede Central Norte - Planta 1 ·/ })
+    .click();
+  await page
+    .getByRole("button", { name: "Elegir fecha y horario", exact: true })
+    .click();
+  await page
+    .getByRole("radio", { name: /^\d{4}-\d{2}-\d{2}$/ })
+    .last()
+    .click();
+  await page
+    .getByRole("radio", { name: /^\d{4}-\d{2}-\d{2} ·/ })
+    .last()
+    .click();
+  await page
+    .getByRole("button", { name: "Guardar nueva agenda", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Detalle del pedido", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByText("Recogida y retiro", {
+        exact: true,
+      })
+      .filter({ visible: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", {
+      name: "Ver agenda y direcciones",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByRole("dialog").getByText("Retiro en sede", { exact: true }),
+  ).toBeVisible();
 });
-
 test("weight request remains deferred and the compact garment controls work at 320px", async ({
   page,
 }) => {

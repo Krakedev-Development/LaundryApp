@@ -1,4 +1,3 @@
-import { clientCanChangeSchedule } from "./clientRescheduling";
 import {
   isCustomerHandoff,
   type CustomerHandoffType,
@@ -883,8 +882,6 @@ export class LaundryRepository {
   changeLeg(orderId: string, legName: "INBOUND" | "OUTBOUND", next: Leg): void {
     slotContext(legName, next.method);
     const o = this.order(orderId, "CLIENT");
-    if (!clientCanChangeSchedule(o.status, legName))
-      throw Error("Solo puedes reprogramar la salida mientras tu pedido está en planta.");
     this.editable(o, legName);
     this.validateLeg(next);
     const old =

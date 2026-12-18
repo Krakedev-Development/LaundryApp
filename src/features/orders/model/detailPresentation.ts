@@ -1,7 +1,3 @@
-import {
-  clientCanChangeSchedule,
-  clientSlotHasEnded,
-} from "../../../domain/clientRescheduling";
 import { isCustomerHandoff } from "../../../domain/customerHandoffs";
 import {
   statusLabels,
@@ -168,6 +164,11 @@ export function detailTracking(order: Order, raw?: BackendOrderDetails | null) {
       "Estamos verificando tu transferencia",
       "Recibimos tu comprobante. No necesitas realizar otro pago mientras esté en revisión.",
     ];
+  if (requiresReschedule)
+    [title, description] = [
+      "Necesitamos actualizar tu horario",
+      "Selecciona una nueva franja para continuar con tu pedido.",
+    ];
   const home = order.fulfillmentPlan.outbound.method === "DRIVER";
   const labels = [
     "Confirmación",
@@ -199,7 +200,7 @@ export function detailTracking(order: Order, raw?: BackendOrderDetails | null) {
                         order.status,
                       )
                       ? "future"
-                      : exceptional
+                      : requiresReschedule || exceptional
                         ? "blocked"
                         : "current"
                     : "future",
@@ -305,24 +306,4 @@ export function customerDetailRecords(order: Order) {
 /** Proyección del bloqueo de cobro existente en OrdersService.pay; no añade estados de cierre. */
 export function paymentControlsOpen(status: string) {
   return !["CANCELLED", "COMPLETED"].includes(status);
-}
-
-export function clientCanReschedule(
-  order: Order,
-  raw: BackendOrderDetails | null,
-  server: boolean,
-  now = Date.now(),
-) {
-  if (server && !raw) return false;
-  if (!clientCanChangeSchedule(raw?.status ?? order.status)) return false;
-  const outbound = raw?.legs?.find((leg) => leg.kind === "OUTBOUND");
-  if (server && !outbound) return false;
-  if (raw?.scheduling?.expiredLegs?.includes("OUTBOUND")) return false;
-  const date = server
-    ? outbound?.slot?.date
-    : order.fulfillmentPlan.outbound.scheduledDate;
-  const end = server
-    ? outbound?.slot?.endTime
-    : order.fulfillmentPlan.outbound.timeSlotText.split("-")[1]?.trim();
-  return !clientSlotHasEnded(date, end, raw?.scheduling?.timezone, now);
 }
