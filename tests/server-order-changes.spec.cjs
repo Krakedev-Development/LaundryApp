@@ -121,7 +121,7 @@ test("reprogramar la recogida de una solicitud del servidor usa la API y refleja
   await page.getByRole("radio", { name: `${ymd(3)} · 14:00 - 16:00`, exact: true }).click();
   await page.getByRole("button", { name: "Guardar nueva agenda", exact: true }).click();
 
-  await expect(page.getByRole("heading", { name: "Detalle del pedido", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Detalle de solicitud", exact: true })).toBeVisible();
   expect(calls).toEqual([
     ["PUT", "/reschedule", { leg: "INBOUND", slotId: NEW_PICKUP_SLOT, expectedVersion: 4 }],
   ]);

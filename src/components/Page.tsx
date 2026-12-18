@@ -32,8 +32,6 @@ import { theme } from "../design-system/tokens";
 import { contentTheme } from "../design-system/classic";
 import { friendlyError } from "../design-system/interaction";
 const fullScreen = [
-  "ClientOrderDetail",
-  "ClientOrderHistory",
   "ClientSchedule",
   "ClientNewOrderWizard",
   "ClientTracking",
@@ -57,7 +55,6 @@ export function Page({
   onBack,
   backgroundColor,
   contentContainerStyle,
-  header,
 }: {
   children: React.ReactNode;
   scroll?: boolean;
@@ -66,7 +63,6 @@ export function Page({
   onBack?(): void;
   backgroundColor?: string;
   contentContainerStyle?: StyleProp<ViewStyle>;
-  header?: React.ReactNode;
 }) {
   const { state, error, retry } = useApp();
   const navigation = useLaundryNavigation(),
@@ -117,74 +113,70 @@ export function Page({
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        {header ??
-          (name !== "Login" && (
+        {name !== "Login" && (
+          <View
+            style={{
+              backgroundColor: colors.surface,
+              borderBottomColor: colors.divider,
+              borderBottomWidth: 1,
+              paddingHorizontal: 12,
+              paddingVertical: 4,
+            }}
+          >
             <View
-              style={{
-                backgroundColor: colors.surface,
-                borderBottomColor: colors.divider,
-                borderBottomWidth: 1,
-                paddingHorizontal: 12,
-                paddingVertical: 4,
-              }}
+              style={[
+                ui.chromeRow,
+                { justifyContent: "space-between", flexWrap: "nowrap" },
+              ]}
             >
-              <View
-                style={[
-                  ui.chromeRow,
-                  { justifyContent: "space-between", flexWrap: "nowrap" },
-                ]}
-              >
-                {primary || (!onBack && !navigation.canGoBack()) ? (
-                  <View
-                    style={{
-                      width: theme.layout.touch,
-                      height: authenticated ? theme.layout.touch : undefined,
-                    }}
+              {primary || (!onBack && !navigation.canGoBack()) ? (
+                <View
+                  style={{
+                    width: theme.layout.touch,
+                    height: authenticated ? theme.layout.touch : undefined,
+                  }}
+                />
+              ) : (
+                <IconButton label="Atrás" icon="arrow-back" onPress={back} />
+              )}
+              {primary || !authenticated ? (
+                <Logo />
+              ) : (
+                <Text
+                  accessibilityRole="header"
+                  numberOfLines={2}
+                  style={[ui.chromeSubtitle, { flex: 1, marginHorizontal: 8 }]}
+                >
+                  {titles[name]}
+                </Text>
+              )}
+              {authenticated ? (
+                <View>
+                  <IconButton
+                    label="Ver notificaciones"
+                    icon="notifications-outline"
+                    onPress={() => navigate("ClientNotifications")}
                   />
-                ) : (
-                  <IconButton label="Atrás" icon="arrow-back" onPress={back} />
-                )}
-                {primary || !authenticated ? (
-                  <Logo />
-                ) : (
-                  <Text
-                    accessibilityRole="header"
-                    numberOfLines={2}
-                    style={[
-                      ui.chromeSubtitle,
-                      { flex: 1, marginHorizontal: 8 },
-                    ]}
-                  >
-                    {titles[name]}
-                  </Text>
-                )}
-                {authenticated ? (
-                  <View>
-                    <IconButton
-                      label="Ver notificaciones"
-                      icon="notifications-outline"
-                      onPress={() => navigate("ClientNotifications")}
+                  {notification && (
+                    <View
+                      style={{
+                        position: "absolute",
+                        top: 10,
+                        right: 10,
+                        width: 7,
+                        height: 7,
+                        borderRadius: 4,
+                        backgroundColor: colors.danger,
+                      }}
                     />
-                    {notification && (
-                      <View
-                        style={{
-                          position: "absolute",
-                          top: 10,
-                          right: 10,
-                          width: 7,
-                          height: 7,
-                          borderRadius: 4,
-                          backgroundColor: colors.danger,
-                        }}
-                      />
-                    )}
-                  </View>
-                ) : (
-                  <View style={{ width: 48 }} />
-                )}
-              </View>
+                  )}
+                </View>
+              ) : (
+                <View style={{ width: 48 }} />
+              )}
             </View>
-          ))}
+          </View>
+        )}
         {error && (
           <View style={{ padding: 12 }}>
             <Text accessibilityRole="alert" style={ui.error}>
