@@ -636,7 +636,7 @@ export function TrackingScreen({ route }: ScreenProps<"ClientTracking">) {
           />
         ) : (
           <View style={radarStyles.awaitingMapBox}>
-            <Ionicons name="navigate-outline" size={28} color="#0284C7" />
+            <Ionicons name="navigate-outline" size={28} color={colors.aqua} />
             <Text style={radarStyles.awaitingMapTitle}>{banner.title}</Text>
             <Text style={radarStyles.awaitingMapSubtitle}>
               {assignedDriver
@@ -654,7 +654,7 @@ export function TrackingScreen({ route }: ScreenProps<"ClientTracking">) {
                 : "business-outline"
             }
             size={30}
-            color="#0284C7"
+            color={colors.aqua}
           />
           <Text style={radarStyles.awaitingMapTitle}>{banner.title}</Text>
           <Text style={radarStyles.awaitingMapSubtitle}>{banner.subtitle}</Text>
@@ -680,7 +680,7 @@ export function TrackingScreen({ route }: ScreenProps<"ClientTracking">) {
           </View>
 
           <View style={radarStyles.etaBanner}>
-            <Ionicons name="time-outline" size={15} color="#0284C7" />
+            <Ionicons name="time-outline" size={15} color={colors.aqua} />
             <Text style={radarStyles.etaBannerText}>
               {arrivedAtDoor
                 ? `${banner.etaLabel} · Chofer esperando en puerta`
@@ -692,7 +692,7 @@ export function TrackingScreen({ route }: ScreenProps<"ClientTracking">) {
 
           <View style={radarStyles.driverRow}>
             <View style={radarStyles.driverAvatar}>
-              <Ionicons name="person" size={20} color="#FFFFFF" />
+              <Ionicons name="person" size={20} color={colors.onPrimary} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={radarStyles.driverName}>{assignedDriver.name}</Text>
@@ -715,7 +715,7 @@ export function TrackingScreen({ route }: ScreenProps<"ClientTracking">) {
                     { transform: [{ scale: pressed ? 0.94 : 1 }] },
                   ]}
                 >
-                  <Ionicons name="call-outline" size={18} color="#0284C7" />
+                  <Ionicons name="call-outline" size={18} color={colors.aqua} />
                 </Pressable>
               ) : null}
               <Pressable
@@ -733,7 +733,7 @@ export function TrackingScreen({ route }: ScreenProps<"ClientTracking">) {
                 <Ionicons
                   name="chatbubble-ellipses-outline"
                   size={18}
-                  color="#0284C7"
+                  color={colors.aqua}
                 />
               </Pressable>
             </View>
@@ -942,7 +942,7 @@ export function ChatScreen({ route }: ScreenProps<"Chat">) {
       </View>
       {error ? (
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-          <Body style={{ color: "#B91C1C", flex: 1, fontSize: 12 }}>{error}</Body>
+          <Body style={{ color: colors.danger, flex: 1, fontSize: 12 }}>{error}</Body>
           <Button
             label="Reintentar"
             secondary
@@ -1044,10 +1044,10 @@ export function ChatScreen({ route }: ScreenProps<"Chat">) {
 
 const radarStyles = StyleSheet.create({
   awaitingMapBox: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: colors.border,
     padding: 20,
     alignItems: "center",
     justifyContent: "center",
@@ -1055,10 +1055,10 @@ const radarStyles = StyleSheet.create({
     minHeight: 160,
   },
   pausedMapBox: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: colors.border,
     padding: 22,
     alignItems: "center",
     justifyContent: "center",
@@ -1068,38 +1068,38 @@ const radarStyles = StyleSheet.create({
   awaitingMapTitle: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#0F172A",
+    color: colors.text,
     textAlign: "center",
   },
   awaitingMapSubtitle: {
     fontSize: 12,
     lineHeight: 18,
-    color: "#64748B",
+    color: colors.muted,
     textAlign: "center",
   },
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: colors.border,
     padding: 14,
     gap: 12,
     marginVertical: 4,
-    shadowColor: "#0F172A",
+    shadowColor: colors.text,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
     elevation: 2,
   },
   searchingCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: colors.border,
     padding: 14,
     gap: 10,
     marginVertical: 4,
-    shadowColor: "#0F172A",
+    shadowColor: colors.text,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
@@ -1114,8 +1114,8 @@ const radarStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#F0FDF4",
-    borderColor: "#BBF7D0",
+    backgroundColor: colors.successSoft,
+    borderColor: colors.successSoft,
     borderWidth: 1,
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -1125,8 +1125,8 @@ const radarStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#FEFCE8",
-    borderColor: "#FEF08A",
+    backgroundColor: colors.warningSoft,
+    borderColor: colors.warningSoft,
     borderWidth: 1,
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -1136,29 +1136,29 @@ const radarStyles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 3.5,
-    backgroundColor: "#16A34A",
+    backgroundColor: colors.success,
   },
   yellowDot: {
     width: 7,
     height: 7,
     borderRadius: 3.5,
-    backgroundColor: "#CA8A04",
+    backgroundColor: colors.warning,
   },
   statusPillText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#15803D",
+    color: colors.success,
     letterSpacing: 0.2,
   },
   searchingPillText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#A16207",
+    color: colors.warning,
     letterSpacing: 0.2,
   },
   signalText: {
     fontSize: 11,
-    color: "#64748B",
+    color: colors.muted,
     fontWeight: "500",
   },
   driverRow: {
@@ -1170,20 +1170,20 @@ const radarStyles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: "#0284C7",
+    backgroundColor: colors.aqua,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: "#E0F2FE",
+    borderColor: colors.infoSoft,
   },
   driverName: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#0F172A",
+    color: colors.text,
   },
   driverVehicle: {
     fontSize: 12,
-    color: "#64748B",
+    color: colors.muted,
   },
   driverActions: {
     flexDirection: "row",
@@ -1194,28 +1194,28 @@ const radarStyles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 10,
-    backgroundColor: "#F0F9FF",
+    backgroundColor: colors.infoSoft,
     borderWidth: 1,
-    borderColor: "#BAE6FD",
+    borderColor: colors.infoSoft,
     alignItems: "center",
     justifyContent: "center",
   },
   searchingTitle: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#0F172A",
+    color: colors.text,
   },
   searchingSubtitle: {
     fontSize: 12,
     lineHeight: 18,
-    color: "#64748B",
+    color: colors.muted,
   },
   etaBanner: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#F0F9FF",
-    borderColor: "#BAE6FD",
+    backgroundColor: colors.infoSoft,
+    borderColor: colors.infoSoft,
     borderWidth: 1,
     borderRadius: 10,
     paddingHorizontal: 12,
@@ -1224,7 +1224,7 @@ const radarStyles = StyleSheet.create({
   etaBannerText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#0369A1",
+    color: colors.primary,
     letterSpacing: 0.1,
   },
 });

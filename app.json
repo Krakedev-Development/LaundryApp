@@ -16,7 +16,7 @@
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon-laundry.png",
-        "backgroundColor": "#143F73"
+        "backgroundColor": "#0D3E7C"
       }
     },
     "web": {
@@ -30,7 +30,7 @@
           "image": "./assets/logo-laundry-lav.png",
           "imageWidth": 160,
           "resizeMode": "contain",
-          "backgroundColor": "#FFFFFF"
+          "backgroundColor": "#F3F8FD"
         }
       ],
       [

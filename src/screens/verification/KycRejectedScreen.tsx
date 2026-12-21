@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Page } from "../../components/Page";
 import { Body, Button, Card, Icon, Title } from "../../components/ui";
 import { useApp } from "../../store/AppProvider";
+import { useReducedMotion } from "../../design-system/MotionProvider";
+import { logoutWithBubbles } from "../../design-system/motion/sessionActions";
 import { currentCustomer } from "../../domain/repository";
 import { useLaundryNavigation } from "../../navigation/useLaundryNavigation";
 import { kycService, type KycState } from "../../services/kyc/kycService";
@@ -9,6 +11,7 @@ import { kycService, type KycState } from "../../services/kyc/kycService";
 export function KycRejectedScreen() {
   const navigation = useLaundryNavigation();
   const { state, execute } = useApp();
+  const reduced = useReducedMotion();
   const c = currentCustomer(state);
   const [kyc, setKyc] = useState<KycState | null>(null);
 
@@ -55,7 +58,7 @@ export function KycRejectedScreen() {
         <Button
           label="Cerrar sesión"
           secondary
-          onPress={() => execute((r) => r.logout())}
+          onPress={() => logoutWithBubbles(() => execute((r) => r.logout()), reduced)}
         />
       </Card>
     </Page>

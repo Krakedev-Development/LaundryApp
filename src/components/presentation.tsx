@@ -69,7 +69,7 @@ export function Accordion({
           appearance === "list" && {
             paddingVertical: 14,
             paddingHorizontal: 16,
-            backgroundColor: open ? "#F8FAFC" : "transparent",
+            backgroundColor: open ? colors.background : "transparent",
           },
         ]}
       >
@@ -77,7 +77,7 @@ export function Accordion({
           <Title
             style={
               appearance === "list"
-                ? { fontSize: 15, lineHeight: 21, fontWeight: "700", color: open ? colors.primary : "#111827" }
+                ? { fontSize: 15, lineHeight: 21, fontWeight: "700", color: open ? colors.primary : colors.text }
                 : undefined
             }
           >
@@ -90,7 +90,7 @@ export function Accordion({
             width: 28,
             height: 28,
             borderRadius: 14,
-            backgroundColor: open ? colors.soft : "#F1F5F9",
+            backgroundColor: open ? colors.soft : colors.soft,
             alignItems: "center",
             justifyContent: "center",
           }}
@@ -112,7 +112,7 @@ export function Accordion({
                 paddingTop: 6,
                 paddingBottom: 16,
                 borderTopWidth: 1,
-                borderTopColor: "#F1F5F9",
+                borderTopColor: colors.soft,
               },
             ]}
           >
@@ -275,12 +275,12 @@ export function SegmentedControl<T extends string>({
               justifyContent: "center",
               padding: appearance === "request" ? 12 : 6,
               borderWidth: appearance === "request" ? 1.5 : 0,
-              borderColor: value === o.value ? "#93C5FD" : "#E5E7EB",
+              borderColor: value === o.value ? colors.infoSoft : colors.border,
               backgroundColor:
                 appearance === "request"
                   ? value === o.value
-                    ? "#EFF6FF"
-                    : "#FFFFFF"
+                    ? colors.infoSoft
+                    : colors.onPrimary
                   : value === o.value
                     ? colors.surface
                     : colors.transparent,
@@ -290,8 +290,8 @@ export function SegmentedControl<T extends string>({
               borderRadius: 8,
               padding: 8,
               borderWidth: 1.2,
-              borderColor: value === o.value ? colors.primary : "#E5E7EB",
-              backgroundColor: value === o.value ? colors.primary : "#FFFFFF",
+              borderColor: value === o.value ? colors.primary : colors.border,
+              backgroundColor: value === o.value ? colors.primary : colors.onPrimary,
             },
           ]}
         >
@@ -310,7 +310,7 @@ export function SegmentedControl<T extends string>({
                 fontSize: 12,
                 lineHeight: 18,
                 fontWeight: "600",
-                color: value === o.value ? "#FFFFFF" : colors.muted,
+                color: value === o.value ? colors.onPrimary : colors.muted,
               },
             ]}
           >
@@ -339,7 +339,7 @@ export function SearchField({
         ui.row,
         { paddingVertical: 0, flexWrap: "nowrap" },
         appearance === "classic" && {
-          backgroundColor: "#FFFFFF",
+          backgroundColor: colors.surface,
           borderRadius: 10,
           borderWidth: 1.2,
           paddingHorizontal: 12,

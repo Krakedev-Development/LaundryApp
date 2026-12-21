@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { tactile } from "../design-system/interaction";
-import { Body, Icon, Title, type IconName } from "./ui";
+import { contentColors, Body, Icon, Title, type IconName  } from "./ui";
 import { ListItem } from "./presentation";
 
 /** Pickup/delivery surfaces from 4fa1bd3, retaining the current place/time panels. */
@@ -49,7 +49,7 @@ export function FulfillmentRow({
       <View
         style={[requestStyles.icon, selected && requestStyles.selectedIcon]}
       >
-        <Icon name={icon} size={18} color={selected ? "#FFFFFF" : "#64748B"} />
+        <Icon name={icon} size={18} color={selected ? contentColors.onPrimary : contentColors.muted} />
       </View>
       <View style={requestStyles.info}>
         <Title style={requestStyles.rowTitle}>{title}</Title>
@@ -65,7 +65,7 @@ export function FulfillmentRow({
       <Icon
         name={selected ? "checkmark-circle" : "chevron-forward"}
         size={18}
-        color={selected ? "#2563EB" : "#94A3B8"}
+        color={selected ? contentColors.primary : contentColors.disabled}
       />
     </Pressable>
   );
@@ -80,7 +80,7 @@ export function FulfillmentHint({
 }) {
   return active ? (
     <View style={requestStyles.hint}>
-      <Icon name="car-outline" size={20} color="#143F73" />
+      <Icon name="car-outline" size={20} color={contentColors.primary} />
       <View style={requestStyles.info}>{children}</View>
     </View>
   ) : (
@@ -92,7 +92,7 @@ export const requestStyles = StyleSheet.create({
   card: {
     padding: 0,
     gap: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: contentColors.surface,
     shadowOpacity: 0,
     elevation: 0,
   },
@@ -100,7 +100,7 @@ export const requestStyles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     fontWeight: "700",
-    color: "#64748B",
+    color: contentColors.muted,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
@@ -108,9 +108,9 @@ export const requestStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: "#F0F7FF",
+    backgroundColor: contentColors.infoSoft,
     borderWidth: 1,
-    borderColor: "#BFDBFE",
+    borderColor: contentColors.infoSoft,
     borderRadius: 12,
     padding: 14,
   },
@@ -118,50 +118,50 @@ export const requestStyles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     fontWeight: "700",
-    color: "#143F73",
+    color: contentColors.primary,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     borderWidth: 1.5,
-    borderColor: "#E2E8F0",
+    borderColor: contentColors.border,
     borderRadius: 14,
     padding: 13,
     minHeight: 64,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: contentColors.surface,
   },
-  selectedRow: { backgroundColor: "#EFF6FF", borderColor: "#60A5FA" },
+  selectedRow: { backgroundColor: contentColors.infoSoft, borderColor: contentColors.aqua },
   icon: {
     width: 38,
     height: 38,
     borderRadius: 10,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: contentColors.soft,
     alignItems: "center",
     justifyContent: "center",
   },
-  selectedIcon: { backgroundColor: "#2563EB" },
+  selectedIcon: { backgroundColor: contentColors.primary },
   info: { flex: 1, minWidth: 0, gap: 3 },
   rowTitle: {
     fontSize: 13.5,
     lineHeight: 19,
     fontWeight: "700",
-    color: "#0F172A",
+    color: contentColors.text,
   },
-  rowText: { fontSize: 12, lineHeight: 17, color: "#64748B" },
-  selectedText: { color: "#1D4ED8", fontWeight: "600" },
+  rowText: { fontSize: 12, lineHeight: 17, color: contentColors.muted },
+  selectedText: { color: contentColors.primary, fontWeight: "600" },
   choice: {
     borderWidth: 1.5,
-    borderColor: "#E2E8F0",
+    borderColor: contentColors.border,
     borderRadius: 12,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: contentColors.background,
     paddingHorizontal: 14,
     paddingVertical: 11,
     minHeight: 48,
   },
   selectedChoice: {
-    borderColor: "#3B82F6",
-    backgroundColor: "#EFF6FF",
+    borderColor: contentColors.focus,
+    backgroundColor: contentColors.infoSoft,
   },
   choiceText: {
     fontSize: 13.5,
@@ -169,15 +169,15 @@ export const requestStyles = StyleSheet.create({
     fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
-  date: { borderRadius: 24, backgroundColor: "#FFFFFF" },
+  date: { borderRadius: 24, backgroundColor: contentColors.surface },
   noteCard: {
     padding: 0,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: contentColors.border,
     borderRadius: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: contentColors.surface,
     shadowOpacity: 0,
     elevation: 0,
   },
-  next: { backgroundColor: "#143F73", borderRadius: 12, padding: 16 },
+  next: { backgroundColor: contentColors.primary, borderRadius: 12, padding: 16 },
 });

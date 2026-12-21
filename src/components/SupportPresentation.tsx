@@ -15,7 +15,7 @@ export function SupportContactCard({
     <Card style={supportStyles.contactCard}>
       <View style={supportStyles.contactRow}>
         <View style={supportStyles.mailIcon}>
-          <Icon name="mail-outline" size={18} color="#2563EB" />
+          <Icon name="mail-outline" size={18} color={theme.colors.primary} />
         </View>
         <View style={supportStyles.contactInfo}>
           <Title style={supportStyles.contactTitle}>Correo electrónico</Title>
@@ -52,7 +52,7 @@ export const supportStyles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 9,
-    backgroundColor: "#DBEAFE",
+    backgroundColor: theme.colors.infoSoft,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -61,13 +61,13 @@ export const supportStyles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 21,
     fontWeight: "600",
-    color: "#374151",
+    color: theme.colors.text,
   },
   contactEmail: { fontSize: 13, lineHeight: 19, color: theme.colors.muted },
   contactDescription: { fontSize: 13, lineHeight: 19 },
   contactAction: {
     borderTopWidth: 1,
-    borderTopColor: "#F3F4F6",
+    borderTopColor: theme.colors.soft,
     borderRadius: 0,
     paddingHorizontal: 0,
     paddingVertical: 12,
@@ -91,6 +91,6 @@ export const supportStyles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 1,
   },
-  faqDivider: { borderBottomWidth: 1, borderBottomColor: "#F3F4F6" },
+  faqDivider: { borderBottomWidth: 1, borderBottomColor: theme.colors.soft },
   answer: { fontSize: 14, lineHeight: 21, color: theme.colors.muted },
 });

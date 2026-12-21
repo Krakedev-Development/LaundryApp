@@ -7,18 +7,21 @@ import {
   View,
 } from "react-native";
 import { Page } from "../../components/Page";
-import { Icon, useAction } from "../../components/ui";
+import { contentColors, Icon, useAction  } from "../../components/ui";
 import { useApp } from "../../store/AppProvider";
 import { passwordHash } from "../../services/passwordHash";
 import { authService } from "../../services/auth/authService";
 import { syncFullCatalog } from "../../services/catalog/catalogService";
 import { useLaundryNavigation } from "../../navigation/useLaundryNavigation";
 import { findCustomer } from "../../domain/repository";
+import { useReducedMotion } from "../../design-system/MotionProvider";
+import { logoutWithBubbles } from "../../design-system/motion/sessionActions";
 
 export function RegisterScreen() {
   const { state, execute } = useApp();
   const a = useAction();
   const navigation = useLaundryNavigation();
+  const reduced = useReducedMotion();
   const customer = findCustomer(state);
   const isAlreadyRegistered = !!state.session && !!customer;
 
@@ -44,7 +47,7 @@ export function RegisterScreen() {
 
   const handleBack = () => {
     if (isAlreadyRegistered) {
-      execute((r) => r.logout());
+      logoutWithBubbles(() => execute((r) => r.logout()), reduced);
     } else if (navigation.canGoBack()) {
       navigation.goBack();
     } else {
@@ -237,7 +240,7 @@ export function RegisterScreen() {
                 ? "Continuar a verificación de cédula"
                 : "Crear cuenta y continuar"}
             </Text>
-            {!a.busy && <Icon name="arrow-forward" size={18} color="#FFFFFF" />}
+            {!a.busy && <Icon name="arrow-forward" size={18} color={contentColors.onPrimary} />}
           </Pressable>
 
           <Pressable
@@ -246,7 +249,7 @@ export function RegisterScreen() {
             accessibilityRole="button"
             hitSlop={8}
           >
-            <Icon name="arrow-back" size={15} color="#0F4C81" />
+            <Icon name="arrow-back" size={15} color={contentColors.primary} />
             <Text style={styles.backLinkText}>Volver a Iniciar sesión</Text>
           </Pressable>
         </View>
@@ -289,14 +292,14 @@ export function RegisterScreen() {
             <Icon
               name="person-outline"
               size={18}
-              color={firstNameError ? "#DC2626" : "#64748B"}
+              color={firstNameError ? contentColors.danger : contentColors.muted}
             />
             <TextInput
               value={firstName}
               onChangeText={setFirstName}
               onBlur={() => markTouched("firstName")}
               placeholder="Ej. María"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={contentColors.disabled}
               maxLength={50}
               autoComplete="given-name"
               textContentType="givenName"
@@ -306,7 +309,7 @@ export function RegisterScreen() {
           </View>
           {firstNameError && (
             <View style={styles.errorRow}>
-              <Icon name="alert-circle" size={13} color="#DC2626" />
+              <Icon name="alert-circle" size={13} color={contentColors.danger} />
               <Text style={styles.errorText}>{firstNameError}</Text>
             </View>
           )}
@@ -327,14 +330,14 @@ export function RegisterScreen() {
             <Icon
               name="person-outline"
               size={18}
-              color={lastNameError ? "#DC2626" : "#64748B"}
+              color={lastNameError ? contentColors.danger : contentColors.muted}
             />
             <TextInput
               value={lastName}
               onChangeText={setLastName}
               onBlur={() => markTouched("lastName")}
               placeholder="Ej. Torres"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={contentColors.disabled}
               maxLength={50}
               autoComplete="family-name"
               textContentType="familyName"
@@ -344,7 +347,7 @@ export function RegisterScreen() {
           </View>
           {lastNameError && (
             <View style={styles.errorRow}>
-              <Icon name="alert-circle" size={13} color="#DC2626" />
+              <Icon name="alert-circle" size={13} color={contentColors.danger} />
               <Text style={styles.errorText}>{lastNameError}</Text>
             </View>
           )}
@@ -365,14 +368,14 @@ export function RegisterScreen() {
             <Icon
               name="mail-outline"
               size={18}
-              color={emailError ? "#DC2626" : "#64748B"}
+              color={emailError ? contentColors.danger : contentColors.muted}
             />
             <TextInput
               value={email}
               onChangeText={setEmail}
               onBlur={() => markTouched("email")}
               placeholder="maria.torres@email.com"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={contentColors.disabled}
               keyboardType="email-address"
               autoCapitalize="none"
               autoComplete="email"
@@ -383,7 +386,7 @@ export function RegisterScreen() {
           </View>
           {emailError && (
             <View style={styles.errorRow}>
-              <Icon name="alert-circle" size={13} color="#DC2626" />
+              <Icon name="alert-circle" size={13} color={contentColors.danger} />
               <Text style={styles.errorText}>{emailError}</Text>
             </View>
           )}
@@ -414,7 +417,7 @@ export function RegisterScreen() {
               <Icon
                 name="call-outline"
                 size={18}
-                color={phoneError ? "#DC2626" : "#64748B"}
+                color={phoneError ? contentColors.danger : contentColors.muted}
               />
               <TextInput
                 value={phone}
@@ -424,7 +427,7 @@ export function RegisterScreen() {
                 }}
                 onBlur={() => markTouched("phone")}
                 placeholder="0991234567"
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={contentColors.disabled}
                 keyboardType="phone-pad"
                 maxLength={10}
                 autoComplete="tel"
@@ -435,7 +438,7 @@ export function RegisterScreen() {
           </View>
           {phoneError ? (
             <View style={styles.errorRow}>
-              <Icon name="alert-circle" size={13} color="#DC2626" />
+              <Icon name="alert-circle" size={13} color={contentColors.danger} />
               <Text style={styles.errorText}>{phoneError}</Text>
             </View>
           ) : (
@@ -460,14 +463,14 @@ export function RegisterScreen() {
             <Icon
               name="lock-closed-outline"
               size={18}
-              color={passwordErrorMsg ? "#DC2626" : "#64748B"}
+              color={passwordErrorMsg ? contentColors.danger : contentColors.muted}
             />
             <TextInput
               value={password}
               onChangeText={(v) => setPassword(v.slice(0, 12))}
               onBlur={() => markTouched("password")}
               placeholder="8 a 12 caracteres"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={contentColors.disabled}
               maxLength={12}
               secureTextEntry={!showPassword}
               style={styles.textInput}
@@ -482,14 +485,14 @@ export function RegisterScreen() {
               <Icon
                 name={showPassword ? "eye-off-outline" : "eye-outline"}
                 size={18}
-                color="#64748B"
+                color={contentColors.muted}
               />
             </Pressable>
           </View>
 
           {passwordErrorMsg && (
             <View style={styles.errorRow}>
-              <Icon name="alert-circle" size={13} color="#DC2626" />
+              <Icon name="alert-circle" size={13} color={contentColors.danger} />
               <Text style={styles.errorText}>{passwordErrorMsg}</Text>
             </View>
           )}
@@ -509,10 +512,10 @@ export function RegisterScreen() {
                           ? "60%"
                           : "30%",
                         backgroundColor: isPasswordValid
-                          ? "#16A34A"
+                          ? contentColors.success
                           : hasMinChars && hasMaxChars
-                          ? "#EAB308"
-                          : "#DC2626",
+                          ? contentColors.warning
+                          : contentColors.danger,
                       },
                     ]}
                   />
@@ -522,10 +525,10 @@ export function RegisterScreen() {
                     styles.strengthLabel,
                     {
                       color: isPasswordValid
-                        ? "#16A34A"
+                        ? contentColors.success
                         : hasMinChars && hasMaxChars
-                        ? "#CA8A04"
-                        : "#DC2626",
+                        ? contentColors.warning
+                        : contentColors.danger,
                     },
                   ]}
                 >
@@ -546,7 +549,7 @@ export function RegisterScreen() {
                         : "checkmark-circle-outline"
                     }
                     size={14}
-                    color={hasLengthRange ? "#16A34A" : "#94A3B8"}
+                    color={hasLengthRange ? contentColors.success : contentColors.disabled}
                   />
                   <Text
                     style={[
@@ -565,7 +568,7 @@ export function RegisterScreen() {
                         : "checkmark-circle-outline"
                     }
                     size={14}
-                    color={hasUppercase ? "#16A34A" : "#94A3B8"}
+                    color={hasUppercase ? contentColors.success : contentColors.disabled}
                   />
                   <Text
                     style={[
@@ -584,7 +587,7 @@ export function RegisterScreen() {
                         : "checkmark-circle-outline"
                     }
                     size={14}
-                    color={hasNumber ? "#16A34A" : "#94A3B8"}
+                    color={hasNumber ? contentColors.success : contentColors.disabled}
                   />
                   <Text
                     style={[
@@ -615,26 +618,26 @@ export function RegisterScreen() {
             <Icon
               name="lock-closed-outline"
               size={18}
-              color={confirmationError ? "#DC2626" : "#64748B"}
+              color={confirmationError ? contentColors.danger : contentColors.muted}
             />
             <TextInput
               value={confirmation}
               onChangeText={(v) => setConfirmation(v.slice(0, 12))}
               onBlur={() => markTouched("confirmation")}
               placeholder="Repite tu contraseña"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={contentColors.disabled}
               maxLength={12}
               secureTextEntry={!showPassword}
               style={styles.textInput}
               testID="register_password_confirmation"
             />
             {isConfirmationMatch ? (
-              <Icon name="checkmark-circle" size={18} color="#16A34A" />
+              <Icon name="checkmark-circle" size={18} color={contentColors.success} />
             ) : null}
           </View>
           {confirmationError && (
             <View style={styles.errorRow}>
-              <Icon name="alert-circle" size={13} color="#DC2626" />
+              <Icon name="alert-circle" size={13} color={contentColors.danger} />
               <Text style={styles.errorText}>{confirmationError}</Text>
             </View>
           )}
@@ -656,7 +659,7 @@ export function RegisterScreen() {
               ]}
             >
               {acceptedTerms && (
-                <Icon name="checkmark" size={14} color="#FFFFFF" />
+                <Icon name="checkmark" size={14} color={contentColors.onPrimary} />
               )}
             </View>
             <Text style={styles.termsText}>
@@ -668,7 +671,7 @@ export function RegisterScreen() {
           </Pressable>
           {termsError && (
             <View style={styles.errorRow}>
-              <Icon name="alert-circle" size={13} color="#DC2626" />
+              <Icon name="alert-circle" size={13} color={contentColors.danger} />
               <Text style={styles.errorText}>{termsError}</Text>
             </View>
           )}
@@ -693,22 +696,22 @@ const styles = StyleSheet.create({
   stepIndex: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#0F4C81",
+    color: contentColors.primary,
   },
   stepTitle: {
     fontSize: 12,
     fontWeight: "500",
-    color: "#475569",
+    color: contentColors.muted,
   },
   progressBar: {
     height: 4,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: contentColors.border,
     borderRadius: 2,
     overflow: "hidden",
   },
   progressTrack: {
     height: "100%",
-    backgroundColor: "#A5CD39",
+    backgroundColor: contentColors.lime,
     borderRadius: 2,
   },
   titleSection: {
@@ -718,22 +721,22 @@ const styles = StyleSheet.create({
   mainHeading: {
     fontSize: 24,
     fontWeight: "800",
-    color: "#0F4C81",
+    color: contentColors.primary,
     letterSpacing: -0.5,
   },
   mainDescription: {
     fontSize: 13,
     lineHeight: 18,
-    color: "#475569",
+    color: contentColors.muted,
   },
   formCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: contentColors.surface,
     borderRadius: 20,
     padding: 18,
     gap: 16,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
-    shadowColor: "#0F172A",
+    borderColor: contentColors.soft,
+    shadowColor: contentColors.text,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 8,
@@ -750,22 +753,22 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#334155",
+    color: contentColors.text,
   },
   charCounter: {
     fontSize: 11,
-    color: "#94A3B8",
+    color: contentColors.disabled,
     fontWeight: "500",
   },
   helperText: {
     fontSize: 11,
-    color: "#64748B",
+    color: contentColors.muted,
     marginTop: 2,
   },
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F0F4FA",
+    backgroundColor: contentColors.background,
     borderRadius: 12,
     paddingHorizontal: 12,
     height: 48,
@@ -774,13 +777,13 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
   },
   inputContainerError: {
-    borderColor: "#DC2626",
-    backgroundColor: "#FEF2F2",
+    borderColor: contentColors.danger,
+    backgroundColor: contentColors.dangerSoft,
   },
   textInput: {
     flex: 1,
     fontSize: 13,
-    color: "#0F172A",
+    color: contentColors.text,
     padding: 0,
   },
   phoneRow: {
@@ -792,7 +795,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#F0F4FA",
+    backgroundColor: contentColors.background,
     borderRadius: 12,
     paddingHorizontal: 12,
     height: 48,
@@ -802,7 +805,7 @@ const styles = StyleSheet.create({
   countryCodeText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#1E293B",
+    color: contentColors.text,
   },
   phoneInputContainer: {
     flex: 1,
@@ -815,7 +818,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 11,
-    color: "#DC2626",
+    color: contentColors.danger,
     fontWeight: "600",
     flex: 1,
   },
@@ -831,7 +834,7 @@ const styles = StyleSheet.create({
   strengthTrack: {
     flex: 1,
     height: 4,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: contentColors.border,
     borderRadius: 2,
     overflow: "hidden",
   },
@@ -855,11 +858,11 @@ const styles = StyleSheet.create({
   },
   requirementText: {
     fontSize: 11,
-    color: "#94A3B8",
+    color: contentColors.disabled,
     fontWeight: "500",
   },
   requirementTextActive: {
-    color: "#16A34A",
+    color: contentColors.success,
   },
   termsRow: {
     flexDirection: "row",
@@ -872,28 +875,28 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 6,
     borderWidth: 1.5,
-    borderColor: "#CBD5E1",
-    backgroundColor: "#F8FAFC",
+    borderColor: contentColors.border,
+    backgroundColor: contentColors.background,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 2,
   },
   checkboxChecked: {
-    backgroundColor: "#0F4C81",
-    borderColor: "#0F4C81",
+    backgroundColor: contentColors.primary,
+    borderColor: contentColors.primary,
   },
   checkboxError: {
-    borderColor: "#DC2626",
-    backgroundColor: "#FEF2F2",
+    borderColor: contentColors.danger,
+    backgroundColor: contentColors.dangerSoft,
   },
   termsText: {
     flex: 1,
     fontSize: 12,
     lineHeight: 18,
-    color: "#475569",
+    color: contentColors.muted,
   },
   termsLink: {
-    color: "#0F4C81",
+    color: contentColors.primary,
     fontWeight: "700",
     textDecorationLine: "underline",
   },
@@ -905,11 +908,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#143F73",
+    backgroundColor: contentColors.primary,
     borderRadius: 14,
     height: 52,
     gap: 8,
-    shadowColor: "#143F73",
+    shadowColor: contentColors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
@@ -921,10 +924,10 @@ const styles = StyleSheet.create({
     elevation: 0,
   },
   submitButtonPressed: {
-    backgroundColor: "#0F315A",
+    backgroundColor: contentColors.dark,
   },
   submitButtonText: {
-    color: "#FFFFFF",
+    color: contentColors.onPrimary,
     fontSize: 15,
     fontWeight: "700",
   },
@@ -938,6 +941,6 @@ const styles = StyleSheet.create({
   backLinkText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#0F4C81",
+    color: contentColors.primary,
   },
 });

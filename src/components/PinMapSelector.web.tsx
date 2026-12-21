@@ -24,6 +24,7 @@ import {
 import type { PinMapSelectorProps } from "./PinMapSelector";
 import { PlaceSearchBar } from "./PlaceSearchBar";
 import type { PlaceSearchResult } from "../services/maps/geocodingService";
+import { mapColors } from "./routeMapShared";
 
 const ZOOM = 16;
 const TILE_SIZE = 256;
@@ -207,8 +208,8 @@ export default function PinMapSelector({
           styles.container,
           {
             height,
-            borderColor: isTactical ? "#1E293B" : theme.colors.border,
-            backgroundColor: isTactical ? "#0B1320" : "#E2E8F0",
+            borderColor: isTactical ? mapColors.tacticalBorder : theme.colors.border,
+            backgroundColor: isTactical ? mapColors.tacticalBg : mapColors.lightBg,
           },
         ]}
         onLayout={(e) =>
@@ -276,7 +277,7 @@ export default function PinMapSelector({
               style={[
                 styles.markerHalo,
                 {
-                  backgroundColor: isTactical ? "#38BDF8" : "#2563EB",
+                  backgroundColor: isTactical ? mapColors.tacticalLine : mapColors.lightLine,
                   opacity: pulseOpacity,
                   transform: [{ scale: pulseScale }],
                 },
@@ -287,19 +288,19 @@ export default function PinMapSelector({
                 styles.markerPin,
                 {
                   backgroundColor: isTactical
-                    ? "#0284C7"
+                    ? mapColors.lightAccent
                     : theme.colors.primary,
                 },
               ]}
             >
-              <Ionicons name="location" size={18} color="#FFFFFF" />
+              <Ionicons name="location" size={18} color={mapColors.white} />
             </View>
             <View
               style={[
                 styles.markerTip,
                 {
                   borderTopColor: isTactical
-                    ? "#0284C7"
+                    ? mapColors.lightAccent
                     : theme.colors.primary,
                 },
               ]}
@@ -324,12 +325,12 @@ export default function PinMapSelector({
             <Ionicons
               name="navigate"
               size={13}
-              color={isTactical ? "#38BDF8" : theme.colors.primary}
+              color={isTactical ? mapColors.tacticalLine : theme.colors.primary}
             />
             <Text
               style={[
                 styles.coordBadgeText,
-                { color: isTactical ? "#F1F5F9" : "#0F172A" },
+                { color: isTactical ? mapColors.tacticalText : mapColors.lightText },
               ]}
             >
               {validCoord.latitude.toFixed(4)}, {validCoord.longitude.toFixed(4)}
@@ -354,12 +355,12 @@ export default function PinMapSelector({
             <Ionicons
               name={isTactical ? "sunny-outline" : "moon-outline"}
               size={14}
-              color={isTactical ? "#FACC15" : "#1E293B"}
+              color={isTactical ? mapColors.searching : mapColors.lightText}
             />
             <Text
               style={[
                 styles.modePillText,
-                { color: isTactical ? "#F8FAFC" : "#0F172A" },
+                { color: isTactical ? mapColors.tacticalText : mapColors.lightText },
               ]}
             >
               {isTactical ? "Claro" : "Táctico"}
@@ -378,12 +379,12 @@ export default function PinMapSelector({
             <Ionicons
               name="move-outline"
               size={12}
-              color={isTactical ? "#94A3B8" : "#64748B"}
+              color={isTactical ? mapColors.tacticalMuted : mapColors.lightMuted}
             />
             <Text
               style={[
                 styles.instructionText,
-                { color: isTactical ? "#CBD5E1" : "#475569" },
+                { color: isTactical ? mapColors.lightBg : mapColors.lightMuted },
               ]}
             >
               {isDragging
@@ -399,7 +400,7 @@ export default function PinMapSelector({
         <Text
           style={[
             styles.sectorHeader,
-            { color: isTactical ? "#94A3B8" : theme.colors.muted },
+            { color: isTactical ? mapColors.tacticalMuted : theme.colors.muted },
           ]}
         >
           Sectores frecuentes en Guayaquil:
@@ -443,9 +444,9 @@ export default function PinMapSelector({
                   size={12}
                   color={
                     isSelected
-                      ? "#FFFFFF"
+                      ? mapColors.white
                       : isTactical
-                        ? "#38BDF8"
+                        ? mapColors.tacticalLine
                         : theme.colors.primary
                   }
                 />
@@ -454,10 +455,10 @@ export default function PinMapSelector({
                     styles.sectorChipText,
                     {
                       color: isSelected
-                        ? "#FFFFFF"
+                        ? mapColors.white
                         : isTactical
-                          ? "#E2E8F0"
-                          : "#1E293B",
+                          ? mapColors.lightBg
+                          : mapColors.lightText,
                       fontWeight: isSelected ? "700" : "500",
                     },
                   ]}
@@ -496,7 +497,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 4,
     borderRadius: 5,
-    backgroundColor: "#000000",
+    backgroundColor: mapColors.lightText,
     marginTop: -6,
   },
   topOverlay: {
@@ -509,12 +510,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   overlayDark: {
-    backgroundColor: "rgba(15, 23, 42, 0.85)",
-    borderColor: "#334155",
+    backgroundColor: "rgba(10, 31, 68, 0.85)",
+    borderColor: mapColors.tacticalBorder,
   },
   overlayLight: {
     backgroundColor: "rgba(255, 255, 255, 0.92)",
-    borderColor: "#CBD5E1",
+    borderColor: mapColors.lightBg,
   },
   coordBadge: {
     flexDirection: "row",
@@ -584,8 +585,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: "#FFFFFF",
-    shadowColor: "#000000",
+    borderColor: mapColors.white,
+    shadowColor: mapColors.lightText,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.3,
   },
@@ -627,12 +628,12 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.primary,
   },
   sectorChipDark: {
-    backgroundColor: "#1E293B",
-    borderColor: "#334155",
+    backgroundColor: mapColors.lightText,
+    borderColor: mapColors.tacticalBorder,
   },
   sectorChipLight: {
-    backgroundColor: "#F1F5F9",
-    borderColor: "#CBD5E1",
+    backgroundColor: mapColors.tacticalText,
+    borderColor: mapColors.lightBg,
   },
   sectorChipText: {
     fontSize: 11,

@@ -14,6 +14,7 @@ import {
   searchPlaces,
   type PlaceSearchResult,
 } from "../services/maps/geocodingService";
+import { mapColors } from "./routeMapShared";
 
 export interface PlaceSearchBarProps {
   isTactical: boolean;
@@ -95,16 +96,16 @@ export function PlaceSearchBar({
         <Ionicons
           name="search-outline"
           size={16}
-          color={isTactical ? "#38BDF8" : theme.colors.primary}
+          color={isTactical ? mapColors.tacticalLine : theme.colors.primary}
         />
         <TextInput
           value={query}
           onChangeText={runSearch}
           placeholder="Buscar calle, sector o lugar en Guayaquil..."
-          placeholderTextColor={isTactical ? "#64748B" : "#94A3B8"}
+          placeholderTextColor={isTactical ? mapColors.lightMuted : mapColors.tacticalMuted}
           style={[
             styles.input,
-            { color: isTactical ? "#F8FAFC" : "#0F172A" },
+            { color: isTactical ? mapColors.tacticalText : mapColors.lightText },
           ]}
           returnKeyType="search"
           accessibilityLabel="Buscar dirección o sector en Guayaquil"
@@ -112,7 +113,7 @@ export function PlaceSearchBar({
         {searching ? (
           <ActivityIndicator
             size="small"
-            color={isTactical ? "#38BDF8" : theme.colors.primary}
+            color={isTactical ? mapColors.tacticalLine : theme.colors.primary}
           />
         ) : query.length > 0 ? (
           <Pressable
@@ -124,7 +125,7 @@ export function PlaceSearchBar({
             <Ionicons
               name="close-circle"
               size={16}
-              color={isTactical ? "#94A3B8" : "#64748B"}
+              color={isTactical ? mapColors.tacticalMuted : mapColors.lightMuted}
             />
           </Pressable>
         ) : null}
@@ -145,7 +146,7 @@ export function PlaceSearchBar({
                 styles.resultItem,
                 idx < results.length - 1 && {
                   borderBottomWidth: 1,
-                  borderBottomColor: isTactical ? "#1E293B" : "#E2E8F0",
+                  borderBottomColor: isTactical ? mapColors.tacticalBorder : mapColors.lightBg,
                 },
                 pressed && {
                   backgroundColor: isTactical
@@ -157,14 +158,14 @@ export function PlaceSearchBar({
               <Ionicons
                 name="location-outline"
                 size={15}
-                color={isTactical ? "#38BDF8" : theme.colors.primary}
+                color={isTactical ? mapColors.tacticalLine : theme.colors.primary}
               />
               <View style={styles.resultTextWrap}>
                 <Text
                   numberOfLines={1}
                   style={[
                     styles.resultLabel,
-                    { color: isTactical ? "#F1F5F9" : "#0F172A" },
+                    { color: isTactical ? mapColors.tacticalText : mapColors.lightText },
                   ]}
                 >
                   {item.label}
@@ -173,7 +174,7 @@ export function PlaceSearchBar({
                   numberOfLines={1}
                   style={[
                     styles.resultSubtitle,
-                    { color: isTactical ? "#94A3B8" : "#64748B" },
+                    { color: isTactical ? mapColors.tacticalMuted : mapColors.lightMuted },
                   ]}
                 >
                   {item.subtitle}
@@ -203,12 +204,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   inputDark: {
-    backgroundColor: "#0F172A",
-    borderColor: "#334155",
+    backgroundColor: mapColors.lightText,
+    borderColor: mapColors.tacticalBorder,
   },
   inputLight: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#CBD5E1",
+    backgroundColor: mapColors.white,
+    borderColor: mapColors.lightBg,
   },
   input: {
     flex: 1,
@@ -221,12 +222,12 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   dropdownDark: {
-    backgroundColor: "#0F172A",
-    borderColor: "#334155",
+    backgroundColor: mapColors.lightText,
+    borderColor: mapColors.tacticalBorder,
   },
   dropdownLight: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#CBD5E1",
+    backgroundColor: mapColors.white,
+    borderColor: mapColors.lightBg,
   },
   resultItem: {
     flexDirection: "row",

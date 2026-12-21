@@ -1,15 +1,34 @@
-import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
-import { Icon, type IconName } from "./ui";
+import { useEffect, useRef, type ReactNode } from "react";
+import { Animated, Platform, StyleSheet, View } from "react-native";
+import { contentColors, Icon, type IconName } from "./ui";
+import { useReducedMotion } from "../design-system/MotionProvider";
 
 /** Current scheduled-result view, using the confirmation palette from 4fa1bd3. */
 export function ScheduledCheck() {
+  const reduced = useReducedMotion();
+  const scale = useRef(new Animated.Value(reduced ? 1 : 0.72)).current;
+
+  useEffect(() => {
+    if (reduced) {
+      scale.setValue(1);
+      return;
+    }
+    const animation = Animated.spring(scale, {
+      toValue: 1,
+      friction: 6,
+      tension: 80,
+      useNativeDriver: Platform.OS !== "web",
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [reduced, scale]);
+
   return (
-    <View style={scheduledStyles.checkOuter}>
+    <Animated.View style={[scheduledStyles.checkOuter, { transform: [{ scale }] }]}>
       <View style={scheduledStyles.check}>
-        <Icon name="checkmark" size={42} color="#059669" />
+        <Icon name="checkmark" size={42} color={contentColors.success} />
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -23,7 +42,7 @@ export function ScheduledInfo({
   return (
     <View style={scheduledStyles.infoRow}>
       <View style={scheduledStyles.infoIconWrap}>
-        <Icon name={icon} size={17} color="#143F73" />
+        <Icon name={icon} size={17} color={contentColors.primary} />
       </View>
       <View style={scheduledStyles.infoContent}>{children}</View>
     </View>
@@ -33,13 +52,13 @@ export function ScheduledInfo({
 export const scheduledStyles = StyleSheet.create({
   page: { flexGrow: 1, justifyContent: "center" },
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: contentColors.surface,
     borderRadius: 18,
     padding: 24,
     gap: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#0F172A",
+    borderColor: contentColors.border,
+    shadowColor: contentColors.text,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.06,
     shadowRadius: 14,
@@ -49,7 +68,7 @@ export const scheduledStyles = StyleSheet.create({
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: "#ECFDF5",
+    backgroundColor: contentColors.successSoft,
     alignItems: "center",
     justifyContent: "center",
     alignSelf: "center",
@@ -60,22 +79,22 @@ export const scheduledStyles = StyleSheet.create({
     borderRadius: 37,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#D1FAE5",
+    backgroundColor: contentColors.successSoft,
   },
   title: {
     fontSize: 23,
     lineHeight: 30,
     fontWeight: "800",
-    color: "#0F172A",
+    color: contentColors.text,
     textAlign: "center",
   },
   id: { alignSelf: "center" },
   info: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: contentColors.background,
     borderRadius: 14,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: contentColors.border,
   },
   infoRow: {
     flexDirection: "row",
@@ -87,30 +106,30 @@ export const scheduledStyles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 8,
-    backgroundColor: "#EFF6FF",
+    backgroundColor: contentColors.infoSoft,
     alignItems: "center",
     justifyContent: "center",
   },
   infoContent: { flex: 1, minWidth: 0 },
-  divider: { height: 1, backgroundColor: "#E2E8F0" },
+  divider: { height: 1, backgroundColor: contentColors.border },
   text: {
     fontSize: 13.5,
     lineHeight: 19,
-    color: "#1E293B",
+    color: contentColors.text,
     fontWeight: "500",
     fontVariant: ["tabular-nums"],
   },
-  action: { backgroundColor: "#143F73", borderRadius: 12, padding: 15 },
+  action: { backgroundColor: contentColors.primary, borderRadius: 12, padding: 15 },
   secondary: {
     borderWidth: 1.5,
-    borderColor: "#E2E8F0",
+    borderColor: contentColors.border,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: contentColors.surface,
   },
   secondaryText: {
     fontSize: 15,
     lineHeight: 21,
     fontWeight: "700",
-    color: "#475569",
+    color: contentColors.muted,
   },
 });

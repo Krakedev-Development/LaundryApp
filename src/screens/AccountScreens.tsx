@@ -1,4 +1,4 @@
-import { SegmentedControl } from "../components/presentation";
+import { SegmentedControl, Skeleton } from "../components/presentation";
 import { useCallback, useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { Page } from "../components/Page";
@@ -40,6 +40,8 @@ import {
   type Promo,
 } from "../domain/models";
 import { useLaundryNavigation } from "../navigation/useLaundryNavigation";
+import { useReducedMotion } from "../design-system/MotionProvider";
+import { logoutWithBubbles } from "../design-system/motion/sessionActions";
 import { useFocusEffect } from "@react-navigation/native";
 import {
   takeRequestedBenefitsTab,
@@ -54,6 +56,7 @@ import {
 import { pointsService, mapServerRedemptionToDomain } from "../services/points/pointsService";
 import { useRewardsSync } from "../features/rewards/useRewardsSync";
 export function ClientProfileScreen() {
+  const reduced = useReducedMotion();
   const navigation = useLaundryNavigation();
   const { state, execute } = useApp();
   const c = currentCustomer(state);
@@ -123,10 +126,12 @@ export function ClientProfileScreen() {
         />
       </ProfileSection>
       <ProfileLogout
-        onPress={() => {
-          void clearAuthSession();
-          execute((r) => r.logout());
-        }}
+        onPress={() =>
+          logoutWithBubbles(() => {
+            void clearAuthSession();
+            execute((r) => r.logout());
+          }, reduced)
+        }
       />
     </Page>
   );
@@ -301,7 +306,7 @@ export function BenefitsScreen() {
             );
           })}
           <Title style={benefitStyles.sectionTitle}>Mis canjes</Title>
-          {rewardsSync.loading && <Body muted>Actualizando tus canjes...</Body>}
+          {rewardsSync.loading && <Skeleton lines={3} />}
           {!!rewardsSync.error && <View style={{ gap: 8 }}>
             <Text accessibilityRole="alert">{rewardsSync.error}</Text>
             <Button label="Actualizar mis canjes" secondary onPress={() => void rewardsSync.refresh()} />

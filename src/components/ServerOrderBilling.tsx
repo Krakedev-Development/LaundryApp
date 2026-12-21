@@ -1,3 +1,4 @@
+import { contentColors } from "./ui";
 import { useIsFocused } from "@react-navigation/native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
@@ -149,7 +150,7 @@ export function ServerOrderBilling({ orderId }: { orderId: string }) {
               gap: 4,
               padding: isIncident ? 10 : 0,
               borderRadius: isIncident ? 10 : 0,
-              backgroundColor: isIncident ? "#ECFDF5" : "transparent",
+              backgroundColor: isIncident ? contentColors.successSoft : "transparent",
             }}
           >
             {isIncident ? (
@@ -192,7 +193,7 @@ export function ServerOrderBilling({ orderId }: { orderId: string }) {
             {latestProof.referenceNumber ? ` · Ref. ${latestProof.referenceNumber}` : ""}
           </Body>
           {latestProof.status === "REJECTED" && latestProof.rejectionReason ? (
-            <Body style={{ color: "#B91C1C" }}>
+            <Body style={{ color: contentColors.danger }}>
               Motivo: {latestProof.rejectionReason}. Sube un nuevo comprobante para verificar tu
               pago.
             </Body>

@@ -1,3 +1,4 @@
+import { contentColors } from "./ui";
 import { useIsFocused } from "@react-navigation/native";
 import { useCallback, useEffect, useState } from "react";
 import { Image, ScrollView, View } from "react-native";
@@ -63,7 +64,7 @@ function IncidentPhotoGallery({ incident }: { incident: OrderIncident }) {
             <Image
               key={photo.id}
               source={{ uri: uris[photo.id] }}
-              style={{ width: 112, height: 84, borderRadius: 10, backgroundColor: "#E2E8F0" }}
+              style={{ width: 112, height: 84, borderRadius: 10, backgroundColor: contentColors.border }}
               resizeMode="cover"
             />
           ) : (
@@ -73,7 +74,7 @@ function IncidentPhotoGallery({ incident }: { incident: OrderIncident }) {
                 width: 112,
                 height: 84,
                 borderRadius: 10,
-                backgroundColor: "#F1F5F9",
+                backgroundColor: contentColors.soft,
                 alignItems: "center",
                 justifyContent: "center",
               }}
@@ -112,7 +113,7 @@ export function ServerOrderIncidents({
   return (
     <Card style={{ gap: 12, borderColor: "#FCD34D", backgroundColor: "#FFFBEB" }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Icon name="alert-circle-outline" size={18} color="#B45309" />
+        <Icon name="alert-circle-outline" size={18} color={contentColors.warning} />
         <Title>Incidencias registradas ({incidents.length})</Title>
       </View>
 
@@ -123,9 +124,9 @@ export function ServerOrderIncidents({
             gap: 6,
             padding: 10,
             borderRadius: 10,
-            backgroundColor: "#FFFFFF",
+            backgroundColor: contentColors.surface,
             borderWidth: 1,
-            borderColor: "#FDE68A",
+            borderColor: contentColors.warningSoft,
           }}
         >
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
@@ -138,7 +139,7 @@ export function ServerOrderIncidents({
           {(inc.adjustments?.length ?? 0) > 0 && (
             <View style={{ gap: 4, marginTop: 4 }}>
               {inc.adjustments!.map((adj) => (
-                <Body key={adj.id} style={{ color: "#047857" }}>
+                <Body key={adj.id} style={{ color: contentColors.success }}>
                   Descuento aplicado: {adj.customerMessage} (-
                   {money(Math.abs(Number(adj.amountDifference) || 0))})
                 </Body>
