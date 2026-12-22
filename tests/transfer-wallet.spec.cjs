@@ -47,13 +47,14 @@ async function open(page, proofs = [], failProofs = false) {
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'Ver detalle de ORD-9100', exact: true }).click();
+  await page.getByRole('button', { name: 'Pago', exact: true }).click();
   return state;
 }
 
 test('comprobante en revisión oculta billetera y la aprobación refresca el pago sin otro cobro', async ({ page }) => {
   await page.clock.install();
   const state = await open(page, [proof('PENDING_REVIEW')]);
-  await expect(page.getByText('Comprobante en verificación', { exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('Comprobante en revisión', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Pagar con billetera', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Enviar comprobante', exact: true })).toHaveCount(0);
   Object.assign(state.order, {

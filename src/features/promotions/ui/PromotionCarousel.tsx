@@ -104,7 +104,7 @@ export function PromotionCarousel({
       accessibilityLabel={`Promociones, ${index + 1} de ${promos.length}`}
     >
       {width > 0 && (
-        <PromotionTrack interval={interval} gap={GAP} onOffsetChange={onOffsetChange}>
+        <PromotionTrack interval={interval} gap={GAP} endPadding={PEEK + GAP} onOffsetChange={onOffsetChange}>
           {promos.map((promo) => (
             <PromotionBanner key={promo.code} promo={promo} width={cardWidth} onPress={onPress} />
           ))}

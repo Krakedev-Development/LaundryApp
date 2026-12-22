@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import { Body, Button, Card, Icon, Title, useAction } from "./ui";
@@ -22,15 +22,20 @@ export function ServerHandoffCode({
   type,
   title,
   description,
+  requestOnOpen = false,
+  triggerLabel = "Mostrar código",
 }: {
   orderId: string;
   type: CustomerHandoffType;
   title: string;
   description: string;
+  requestOnOpen?: boolean;
+  triggerLabel?: string;
 }) {
   const a = useAction();
   const [issued, setIssued] = useState<IssuedHandoff | null>(null);
   const [now, setNow] = useState(Date.now());
+  const requested = useRef(false);
 
   useEffect(() => {
     if (!issued) return;
@@ -43,6 +48,10 @@ export function ServerHandoffCode({
       setIssued(await orderService.issueHandoff(orderId, type));
       setNow(Date.now());
     });
+
+  useEffect(() => {
+    if (requestOnOpen && !requested.current) { requested.current = true; void generate(); }
+  }, [requestOnOpen]);
 
   const left = issued ? minutesLeft(issued.expiresAt, now) : 0;
   const expired = !!issued && left === 0;
@@ -88,7 +97,7 @@ export function ServerHandoffCode({
         <>
           {expired ? <Body>El código venció. Genera uno nuevo.</Body> : null}
           <Button
-            label="Mostrar código"
+            label={a.busy ? "Generando código..." : triggerLabel}
             icon="qr-code-outline"
             busy={a.busy}
             onPress={() => void generate()}

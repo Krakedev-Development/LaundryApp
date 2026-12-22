@@ -1,12 +1,11 @@
+import type { OrderIncidentsData } from "../features/orders/model/useOrderIncidents";
 import { contentColors } from "./ui";
-import { useIsFocused } from "@react-navigation/native";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Image, ScrollView, View } from "react-native";
 import { Badge, Body, Button, Card, Icon, Title } from "./ui";
 import { money } from "../domain/models";
 import {
   fetchIncidentPhotoBlobUrl,
-  listOrderIncidents,
   type OrderIncident,
 } from "../services/incidents/incidentsService";
 
@@ -19,10 +18,14 @@ const STATUS_LABEL: Record<OrderIncident["status"], string> = {
 
 function IncidentPhotoGallery({ incident }: { incident: OrderIncident }) {
   const [uris, setUris] = useState<Record<string, string>>({});
+  const [loaded, setLoaded] = useState(false);
+  const [retry, setRetry] = useState(0);
   const photos = incident.photos ?? [];
+  const photoIds = photos.map(photo => photo.id).join(":");
 
   useEffect(() => {
     let alive = true;
+    setLoaded(false);
     const blobUrls: string[] = [];
     if (photos.length === 0) return;
 
@@ -46,13 +49,14 @@ function IncidentPhotoGallery({ incident }: { incident: OrderIncident }) {
         if (entry) next[entry[0]] = entry[1];
       }
       setUris(next);
+      setLoaded(true);
     });
 
     return () => {
       alive = false;
       for (const u of blobUrls) URL.revokeObjectURL(u);
     };
-  }, [incident.id, photos.length]);
+  }, [incident.id, photoIds, retry]);
 
   if (photos.length === 0) return null;
 
@@ -79,39 +83,25 @@ function IncidentPhotoGallery({ incident }: { incident: OrderIncident }) {
                 justifyContent: "center",
               }}
             >
-              <Body muted>Cargando...</Body>
+              <Body muted>{loaded ? "Imagen no disponible" : "Cargando..."}</Body>
             </View>
           ),
         )}
       </View>
+      {loaded && photos.some(photo => !uris[photo.id]) ? <Button label="Reintentar fotos" secondary onPress={() => setRetry(v => v + 1)} /> : null}
     </ScrollView>
   );
 }
 
-export function ServerOrderIncidents({
-  orderId,
-  onOpenChat,
-}: {
-  orderId: string;
-  onOpenChat: () => void;
-}) {
-  const focused = useIsFocused();
-  const [incidents, setIncidents] = useState<OrderIncident[]>([]);
-
-  const load = useCallback(async () => {
-    const rows = await listOrderIncidents(orderId);
-    setIncidents(Array.isArray(rows) ? rows : []);
-  }, [orderId]);
-
-  useEffect(() => {
-    if (!focused) return;
-    void load().catch(() => {});
-  }, [focused, load]);
-
-  if (incidents.length === 0) return null;
-
+export function ServerOrderIncidents({ data, onOpenChat }: { data: OrderIncidentsData; onOpenChat(): void }) {
+  const incidents = data.items;
+  if (!incidents.length) return <View style={{ gap: 12 }}>
+    <Body>{data.error || (data.loading ? "Consultando incidencias..." : "No hay incidencias registradas.")}</Body>
+    {data.error ? <Button label="Actualizar incidencias" secondary onPress={() => void data.refresh()} /> : null}
+  </View>;
   return (
     <Card style={{ gap: 12, borderColor: "#FCD34D", backgroundColor: "#FFFBEB" }}>
+      {data.error ? <><Body>{data.error}</Body><Button label="Actualizar incidencias" secondary onPress={() => void data.refresh()} /></> : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Icon name="alert-circle-outline" size={18} color={contentColors.warning} />
         <Title>Incidencias registradas ({incidents.length})</Title>
@@ -139,9 +129,8 @@ export function ServerOrderIncidents({
           {(inc.adjustments?.length ?? 0) > 0 && (
             <View style={{ gap: 4, marginTop: 4 }}>
               {inc.adjustments!.map((adj) => (
-                <Body key={adj.id} style={{ color: contentColors.success }}>
-                  Descuento aplicado: {adj.customerMessage} (-
-                  {money(Math.abs(Number(adj.amountDifference) || 0))})
+                <Body key={adj.id} style={{ color: adj.status === "APPROVED" ? contentColors.success : adj.status === "REJECTED" ? contentColors.danger : contentColors.warning }}>
+                  {adj.status === "APPROVED" ? "Ajuste aplicado" : adj.status === "REJECTED" ? "Ajuste rechazado" : "Ajuste pendiente"}: {adj.customerMessage} ({Number(adj.amountDifference) > 0 ? "+" : ""}{money(Number(adj.amountDifference))})
                 </Body>
               ))}
             </View>

@@ -80,7 +80,7 @@ async function mockServer(page) {
 
 async function openOptions(page) {
   await page.getByRole("button", { name: "Ver detalle de ORD-9100", exact: true }).click();
-  await page.getByRole("button", { name: "Opciones de solicitud", exact: true }).click();
+  await page.getByRole("button", { name: "Ayuda y opciones", exact: true }).click();
 }
 
 test.beforeEach(async ({ page }) => {
@@ -93,7 +93,7 @@ test.beforeEach(async ({ page }) => {
 test("cancelar una solicitud del servidor pide un motivo y la cancela en el servidor", async ({ page }) => {
   const { calls } = await mockServer(page);
   await openOptions(page);
-  await page.getByRole("button", { name: "Cancelar solicitud", exact: true }).click();
+  await page.getByRole("button", { name: "Cancelar pedido", exact: true }).click();
   const confirm = page.getByRole("button", { name: "Confirmar cancelación", exact: true });
   await expect(confirm).toBeDisabled();
   await page.getByRole("radio", { name: "No estaré disponible en el horario", exact: true }).click();
@@ -103,35 +103,11 @@ test("cancelar una solicitud del servidor pide un motivo y la cancela en el serv
     ["POST", "/cancel", { reason: "No estaré disponible en el horario", expectedVersion: 4 }],
   ]);
   // Ya cerrada, la solicitud no ofrece más opciones.
-  await expect(page.getByRole("button", { name: "Opciones de solicitud", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cancelar pedido", exact: true })).toHaveCount(0);
 });
 
-test("reprogramar la recogida de una solicitud del servidor usa la API y refleja la nueva franja", async ({ page }) => {
-  const { calls } = await mockServer(page);
+test("la recogida asignada no ofrece reprogramar al cliente", async ({ page }) => {
+  await mockServer(page);
   await openOptions(page);
-  await page.getByRole("button", { name: "Reprogramar recogida o entrega", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Reprogramar solicitud", exact: true })).toBeVisible();
-  // La modalidad de una solicitud ya creada no cambia desde aquí.
-  await page.getByRole("radio", { name: "Salida · entrega o retiro en sede", exact: true }).click();
-  await expect(page.getByRole("radio", { name: "Pick up · retiro en sede", exact: true })).toHaveCount(0);
-  await page.getByRole("radio", { name: "Entrada · recogida a domicilio", exact: true }).click();
-
-  await page.getByRole("button", { name: "Elegir fecha y horario", exact: true }).click();
-  await page.getByRole("radio", { name: ymd(3), exact: true }).click();
-  await page.getByRole("radio", { name: `${ymd(3)} · 14:00 - 16:00`, exact: true }).click();
-  await page.getByRole("button", { name: "Guardar nueva agenda", exact: true }).click();
-
-  await expect(page.getByRole("heading", { name: "Detalle de solicitud", exact: true })).toBeVisible();
-  expect(calls).toEqual([
-    ["PUT", "/reschedule", { leg: "INBOUND", slotId: NEW_PICKUP_SLOT, expectedVersion: 4 }],
-  ]);
-  // El chofer se liberó en el servidor: la solicitud vuelve a confirmada con la nueva franja.
-  await expect(page.getByText(/Solicitud confirmada/).filter({ visible: true }).first()).toBeVisible();
-  const saved = await page.evaluate(
-    (id) =>
-      JSON.parse(localStorage.getItem("laundry.native-migration.v2")).orders.find((o) => o.backendId === id),
-    ORDER,
-  );
-  expect(saved.fulfillmentPlan.inbound.timeSlotId).toBe(NEW_PICKUP_SLOT);
-  expect(saved.fulfillmentPlan.inbound.timeSlotText).toBe("14:00 - 16:00");
+  await expect(page.getByRole("button", { name: "Reprogramar salida", exact: true })).toHaveCount(0);
 });

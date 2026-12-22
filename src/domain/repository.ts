@@ -495,14 +495,24 @@ export class LaundryRepository {
 
       if (existingIndex >= 0) {
         const prev = this.state.orders[existingIndex];
+        if (prev.backendVersion !== undefined && raw.version < prev.backendVersion) return;
         this.state.orders[existingIndex] = {
           ...prev,
           ...domainOrder,
           items:
-            domainOrder.items && domainOrder.items.length > 0
+            "items" in raw && Array.isArray(raw.items)
               ? domainOrder.items
               : prev.items,
-          fulfillmentPlan: domainOrder.fulfillmentPlan ?? prev.fulfillmentPlan,
+          fulfillmentPlan: "legs" in raw && Array.isArray(raw.legs) ? domainOrder.fulfillmentPlan : prev.fulfillmentPlan,
+          pickup: "legs" in raw && Array.isArray(raw.legs) ? domainOrder.pickup : prev.pickup,
+          delivery: "legs" in raw && Array.isArray(raw.legs) ? domainOrder.delivery : prev.delivery,
+          pricing: "itemsSubtotal" in raw ? domainOrder.pricing : { ...prev.pricing, total: domainOrder.pricing.total },
+          scheduling: "scheduling" in raw ? domainOrder.scheduling : prev.scheduling,
+          paymentMethod: "paymentMethodKind" in raw ? domainOrder.paymentMethod : prev.paymentMethod,
+          pricingModel: "pricingModel" in raw ? domainOrder.pricingModel : prev.pricingModel,
+          weightTierName: "weightTier" in raw ? domainOrder.weightTierName : prev.weightTierName,
+          estimatedWeightLb: "estimatedWeightLb" in raw ? domainOrder.estimatedWeightLb : prev.estimatedWeightLb,
+          facilityName: "facility" in raw ? domainOrder.facilityName : prev.facilityName,
           // La lista llega sin eventos: se conserva el historial ya cargado desde el detalle.
           timeline:
             "events" in raw && raw.events?.length

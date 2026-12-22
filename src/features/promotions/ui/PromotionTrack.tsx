@@ -1,7 +1,7 @@
 import { ScrollView } from "react-native";
 import type { PromotionTrackProps } from "./PromotionTrack.types";
 
-export function PromotionTrack({ children, interval, gap, onOffsetChange }: PromotionTrackProps) {
+export function PromotionTrack({ children, interval, gap, endPadding, onOffsetChange }: PromotionTrackProps) {
   return <ScrollView
     horizontal
     showsHorizontalScrollIndicator={false}
@@ -11,6 +11,6 @@ export function PromotionTrack({ children, interval, gap, onOffsetChange }: Prom
     disableIntervalMomentum
     onScroll={event => onOffsetChange(event.nativeEvent.contentOffset.x)}
     scrollEventThrottle={32}
-    contentContainerStyle={{ gap }}
+    contentContainerStyle={{ gap, paddingRight: endPadding }}
   >{children}</ScrollView>;
 }
