@@ -13,6 +13,7 @@ import {
 import { useEffect, useState } from "react";
 import { isUuid, orderService } from "../services/orders/orderService";
 import { promos } from "../domain/catalog";
+import { isPublicPromotion } from "../features/promotions/model/publicPromotions";
 import { fetchPromotions } from "../services/catalog/catalogService";
 import { slotEnd } from "../services/slots/slotService";
 import { Pressable, Text, View } from "react-native";
@@ -77,7 +78,7 @@ const CANCEL_REASONS = [
 export function ClientHomeScreen() {
   const navigation = useLaundryNavigation();
   const { state, execute } = useApp();
-  const [homePromos, setHomePromos] = useState(() => promos);
+  const [homePromos, setHomePromos] = useState(() => promos.filter(isPublicPromotion));
   // Con promociones en caché se muestran de inmediato; si no, un marcador hasta la respuesta.
   const [promosLoaded, setPromosLoaded] = useState(() => promos.length > 0);
   const [promoDetail, setPromoDetail] = useState<Promo | null>(null);
@@ -96,7 +97,7 @@ export function ClientHomeScreen() {
     // Si la consulta falla, el servicio devuelve la caché o una lista vacía: el Home no se bloquea.
     void fetchPromotions()
       .then((list) => {
-        if (active) setHomePromos(list);
+        if (active) setHomePromos(list.filter(isPublicPromotion));
       })
       .catch(() => {})
       .finally(() => {

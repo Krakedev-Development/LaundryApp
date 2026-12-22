@@ -66,7 +66,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const syncClientNotifications = async (customerId: string) => {
     try {
-      const res = await listNotifications({ pageSize: 40 });
+      // The badge only needs unread notices; the notification screen pages its own feed.
+      const res = await listNotifications({ pageSize: 10, unread: true });
       if (!mounted.current || !latest.current.session) return;
       const items = res.data.map((n) =>
         mapServerNotificationToItem(n, customerId),

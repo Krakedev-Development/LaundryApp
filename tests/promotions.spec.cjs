@@ -54,13 +54,26 @@ async function openHome(page) {
   await expect(page.getByText("Tu solicitud activa", { exact: true })).toBeVisible();
 }
 
+test("Inicio muestra promociones generales y excluye cupones canjeados por puntos", async ({ page }) => {
+  await servePromotions(page, [christmas,
+    { ...fixed, code: "CANJE-A7EA0F3B", name: "Recompensa personal de puntos", isPersonal: true },
+    { ...fixed, code: "CANJE-7FAA3BDE", name: "Cupon antiguo en cache" },
+  ]);
+  await openHome(page);
+  await expect(page.getByText("Especial de Navidad", { exact: true })).toBeVisible();
+  await expect(page.getByText("Recompensa personal de puntos", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Cupon antiguo en cache", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Ver todas las promociones" }).click();
+  await expect(page.getByText("Recompensa personal de puntos", { exact: true })).toHaveCount(0);
+});
+
 
 test("sin promociones: banner corporativo compacto con una sola acción de nueva solicitud", async ({ page }) => {
   await servePromotions(page, []);
   await openHome(page);
   await expect(page.getByText("Ropa fresca, tiempo para ti.")).toBeVisible();
   await expect(page.getByText("Promociones para ti")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Nueva solicitud", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("tab", { name: "Solicitar", exact: true })).toHaveCount(1);
   await page.screenshot({ path: "test-results/promotions-home-empty.png" });
 });
 
@@ -75,7 +88,7 @@ test("una promoción: banner fijo a todo el ancho, sin indicadores, y detalle co
   // El código no se repite en el banner.
   await expect(page.getByText("NAVIDAD2026")).toHaveCount(0);
   // La acción principal sigue visible y separada.
-  await expect(page.getByRole("button", { name: "Nueva solicitud", exact: true })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Solicitar", exact: true })).toBeVisible();
   const box = await banner.boundingBox();
   const viewport = page.viewportSize();
   expect(box.width).toBeGreaterThan(viewport.width - 48);

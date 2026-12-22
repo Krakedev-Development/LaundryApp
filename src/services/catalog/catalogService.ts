@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { isPublicPromotion } from "../../features/promotions/model/publicPromotions";
 import { parseImageCrop } from "../../features/promotions/model/imageCrop";
 import {
   fallbackExtras,
@@ -108,6 +109,7 @@ interface BackendPromo {
   firstOrderOnly?: boolean;
   maxUsesPerCustomer?: number | null;
   isPersonal?: boolean;
+  customerId?: string | null;
   imageUrl?: string | null;
   hasImage?: boolean;
   imageCrops?: Record<string, unknown> | null;
@@ -506,7 +508,7 @@ export async function fetchPromotions(
     );
     const list = Array.isArray(data) ? data : data ? [data] : [];
     const mapped: Promo[] = list
-      .filter((item) => item && item.code && item.active !== false)
+      .filter((item) => item && item.code && item.active !== false && isPublicPromotion(item))
       .map(mapPromo);
     // El servidor respondió: su lista manda, aunque venga vacía (todo desactivado).
     syncCatalogState({ promos: mapped });
@@ -515,8 +517,9 @@ export async function fetchPromotions(
   } catch {
     const cached = await readCache();
     if (cached?.promos?.length) {
-      syncCatalogState({ promos: cached.promos });
-      return cached.promos;
+      const publicPromos = cached.promos.filter(isPublicPromotion);
+      syncCatalogState({ promos: publicPromos });
+      return publicPromos;
     }
   }
   return fallbackPromos;

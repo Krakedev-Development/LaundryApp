@@ -1,3 +1,4 @@
+import { retainNotification } from "./notificationRetention";
 import {
   isCustomerHandoff,
   type CustomerHandoffType,
@@ -1187,6 +1188,12 @@ export class LaundryRepository {
       ...items.map((item) => ({ ...item, customerId: c.id })),
       ...others,
     ];
+  }
+  pruneReadNotifications(): void {
+    const customer = this.client();
+    this.state.notifications = this.state.notifications.filter(item =>
+      item.customerId !== customer.id || retainNotification(item),
+    );
   }
   upsertNotificationFromApi(item: NotificationItem): void {
     const c = this.client();

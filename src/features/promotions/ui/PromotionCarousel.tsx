@@ -1,12 +1,9 @@
 import { useState } from "react";
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
 } from "react-native";
 import { Icon } from "../../../components/ui";
 import { contentColors } from "../../../design-system/classic";
@@ -18,6 +15,7 @@ import {
   promoMainCondition,
 } from "../model/promotionPresentation";
 import { PromotionImage } from "./PromotionImage";
+import { PromotionTrack } from "./PromotionTrack";
 
 const GAP = 12;
 // Lo que se ve de la siguiente tarjeta, como pista de que hay más.
@@ -93,9 +91,9 @@ export function PromotionCarousel({
 
   const cardWidth = Math.max(width - PEEK - GAP, 0);
   const interval = cardWidth + GAP;
-  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+  const onOffsetChange = (offset: number) => {
     if (!interval) return;
-    const next = Math.round(event.nativeEvent.contentOffset.x / interval);
+    const next = Math.round(offset / interval);
     setIndex(Math.min(Math.max(next, 0), promos.length - 1));
   };
 
@@ -106,21 +104,11 @@ export function PromotionCarousel({
       accessibilityLabel={`Promociones, ${index + 1} de ${promos.length}`}
     >
       {width > 0 && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          snapToInterval={interval}
-          snapToAlignment="start"
-          decelerationRate="fast"
-          disableIntervalMomentum
-          onScroll={onScroll}
-          scrollEventThrottle={32}
-          contentContainerStyle={styles.track}
-        >
+        <PromotionTrack interval={interval} gap={GAP} onOffsetChange={onOffsetChange}>
           {promos.map((promo) => (
             <PromotionBanner key={promo.code} promo={promo} width={cardWidth} onPress={onPress} />
           ))}
-        </ScrollView>
+        </PromotionTrack>
       )}
       <View style={styles.dots} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         {promos.map((promo, i) => (
@@ -162,7 +150,6 @@ const styles = StyleSheet.create({
   linkText: { fontSize: 14, lineHeight: 20, fontWeight: "700", color: contentColors.primary },
   image: { flex: 42, minHeight: 148 },
   carousel: { gap: 10 },
-  track: { gap: GAP },
   dots: { flexDirection: "row", justifyContent: "center", gap: 6 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: contentColors.border },
   dotActive: { width: 18, backgroundColor: contentColors.primary },

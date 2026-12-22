@@ -377,6 +377,7 @@ export interface NotificationItem {
   body: string;
   category: string;
   timeAgo: string;
+  createdAt?: string;
   isRead: boolean;
   relatedOrderId?: string;
 }

@@ -28,6 +28,7 @@ import {
 import { useApp } from "../store/AppProvider";
 import { currentCustomer } from "../domain/repository";
 import { plans, promos, rewards } from "../domain/catalog";
+import { isPublicPromotion } from "../features/promotions/model/publicPromotions";
 import { clearAuthSession } from "../services/auth/authService";
 import {
   fetchMemberships,
@@ -152,7 +153,7 @@ export function BenefitsScreen() {
     }, []),
   );
   const [catalogPromos, setCatalogPromos] = useState<Promo[]>(() => [
-      ...promos,
+      ...promos.filter(isPublicPromotion),
     ]),
     [catalogRewards, setCatalogRewards] = useState<LoyaltyReward[]>(() => [
       ...rewards,
