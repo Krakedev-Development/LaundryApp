@@ -15,6 +15,7 @@ import {
 import { buildRouteRadarLeafletHtml } from "./leafletHtml";
 import { buildRouteMapboxHtml } from "./mapboxRouteHtml";
 import { MAPBOX_ACCESS_TOKEN, USE_MAPBOX } from "../config/mapbox";
+import { mapColors } from "./routeMapShared";
 
 export {
   GUAYAQUIL_BASE,
@@ -161,8 +162,8 @@ export default function RouteMap({
         styles.container,
         {
           height,
-          borderColor: isTactical ? "#1E293B" : theme.colors.border,
-          backgroundColor: isTactical ? "#0B1320" : "#E2E8F0",
+          borderColor: isTactical ? mapColors.tacticalBorder : theme.colors.border,
+          backgroundColor: isTactical ? mapColors.tacticalBg : mapColors.lightBg,
         },
       ]}
       accessibilityLabel="Mapa táctico de ruta del chofer en Guayaquil"
@@ -204,12 +205,12 @@ export default function RouteMap({
           <Ionicons
             name="compass-outline"
             size={14}
-            color={isTactical ? "#38BDF8" : theme.colors.primary}
+            color={isTactical ? mapColors.tacticalLine : theme.colors.primary}
           />
           <Text
             style={[
               styles.cityBadgeText,
-              { color: isTactical ? "#F1F5F9" : "#0F172A" },
+              { color: isTactical ? mapColors.tacticalText : mapColors.lightText },
             ]}
           >
             Guayaquil · {GUAYAQUIL_BASE.latitude.toFixed(4)},{" "}
@@ -235,12 +236,12 @@ export default function RouteMap({
           <Ionicons
             name={isTactical ? "sunny-outline" : "moon-outline"}
             size={14}
-            color={isTactical ? "#FACC15" : "#1E293B"}
+            color={isTactical ? mapColors.searching : mapColors.lightText}
           />
           <Text
             style={[
               styles.modePillText,
-              { color: isTactical ? "#F8FAFC" : "#0F172A" },
+              { color: isTactical ? mapColors.tacticalText : mapColors.lightText },
             ]}
           >
             {isTactical ? "Claro" : "Táctico"}
@@ -257,7 +258,7 @@ export default function RouteMap({
         <Text
           style={[
             styles.attributionText,
-            { color: isTactical ? "#94A3B8" : "#475569" },
+            { color: isTactical ? mapColors.tacticalMuted : mapColors.lightMuted },
           ]}
         >
           {USE_MAPBOX ? "Mapbox" : "Leaflet · OpenStreetMap"}
@@ -285,12 +286,12 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   overlayDark: {
-    backgroundColor: "rgba(15, 23, 42, 0.85)",
+    backgroundColor: "rgba(10, 31, 68, 0.85)",
     borderColor: "rgba(148, 163, 184, 0.25)",
   },
   overlayLight: {
     backgroundColor: "rgba(255, 255, 255, 0.92)",
-    borderColor: "rgba(15, 23, 42, 0.12)",
+    borderColor: "rgba(10, 31, 68, 0.12)",
   },
   cityBadge: {
     flexDirection: "row",

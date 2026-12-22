@@ -1,12 +1,8 @@
-import { clientCanChangeSchedule } from "../domain/clientRescheduling";
-import { clientCanReschedule } from "../features/orders/model/detailPresentation";
+import { canReschedule } from "../features/orders/model/detailFlow";
 import { useEffect, useState } from "react";
-import {
-  isUuid,
-  orderService,
-  type BackendOrderDetails,
-} from "../services/orders/orderService";
+import { isUuid, orderService, mapBackendOrderToDomain } from "../services/orders/orderService";
 import { promos } from "../domain/catalog";
+import { isPublicPromotion } from "../features/promotions/model/publicPromotions";
 import { fetchPromotions } from "../services/catalog/catalogService";
 import { slotEnd } from "../services/slots/slotService";
 import { Pressable, Text, View } from "react-native";
@@ -25,7 +21,11 @@ import {
 import { OrderCard } from "../components/OrderCard";
 import { FulfillmentPicker } from "../components/FulfillmentPicker";
 import { useApp } from "../store/AppProvider";
-import { clone, currentCustomer, visibleOrders } from "../domain/repository";
+import {
+  clone,
+  currentCustomer,
+  visibleOrders,
+} from "../domain/repository";
 import {
   money,
   terminalStatuses,
@@ -43,7 +43,7 @@ import { PromotionDetailsSheet } from "../features/promotions/ui/PromotionDetail
 export function ClientHomeScreen() {
   const navigation = useLaundryNavigation();
   const { state, execute } = useApp();
-  const [homePromos, setHomePromos] = useState(() => promos);
+  const [homePromos, setHomePromos] = useState(() => promos.filter(isPublicPromotion));
   // Con promociones en caché se muestran de inmediato; si no, un marcador hasta la respuesta.
   const [promosLoaded, setPromosLoaded] = useState(() => promos.length > 0);
   const [promoDetail, setPromoDetail] = useState<Promo | null>(null);
@@ -62,7 +62,7 @@ export function ClientHomeScreen() {
     // Si la consulta falla, el servicio devuelve la caché o una lista vacía: el Home no se bloquea.
     void fetchPromotions()
       .then((list) => {
-        if (active) setHomePromos(list);
+        if (active) setHomePromos(list.filter(isPublicPromotion));
       })
       .catch(() => {})
       .finally(() => {
@@ -138,9 +138,11 @@ export function ClientHomeScreen() {
         <HomeMetric
           title="Ver beneficios"
           amount={String(c.loyaltyPoints)}
-          caption={c.membershipTier ? "Puntos · " + c.membershipTier : "Puntos"}
+          caption={
+            c.membershipTier ? "Puntos · " + c.membershipTier : "Puntos"
+          }
           icon="star-outline"
-          color="#B45309"
+          color={contentColors.warning}
           onPress={() => navigation.navigate("ClientBenefits")}
         />
       </Card>
@@ -198,29 +200,14 @@ export function ClientScheduleScreen({ route }: ScreenProps<"ClientSchedule">) {
       (o as unknown as { backendId?: string }).backendId ===
         route.params.orderId,
   );
-  return order && clientCanChangeSchedule(order.status) ? (
+  return order ? (
     <ScheduleEditor
       order={order}
-      onClose={() =>
-        navigation.popTo("ClientOrderDetail", { orderId: order.id })
-      }
+      onClose={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate("ClientOrderDetail", { orderId: route.params.orderId })}
     />
   ) : (
     <Page>
-      <Body>
-        {order
-          ? "Solo puedes reprogramar la salida mientras tu pedido está en planta. Los horarios vencidos los gestiona la sede."
-          : "Solicitud no disponible."}
-      </Body>
-      <Button
-        label="Volver al detalle"
-        secondary
-        onPress={() =>
-          navigation.popTo("ClientOrderDetail", {
-            orderId: route.params.orderId,
-          })
-        }
-      />
+      <Empty text="Solicitud no disponible." />
     </Page>
   );
 }
@@ -235,45 +222,31 @@ function ScheduleEditor({ order, onClose }: { order: Order; onClose(): void }) {
   const { execute } = useApp(),
     a = useAction();
   const serverId = serverIdOf(order);
-  const [detail, setDetail] = useState<BackendOrderDetails | null>(null);
-  const [loadError, setLoadError] = useState(false);
-  const [leg, setLeg] = useState<Leg>(() =>
-    clone(order.fulfillmentPlan.outbound),
-  );
+  // Sede de la solicitud: las franjas nuevas deben ser de la misma sede.
+  const [facilityId, setFacilityId] = useState<string>();
   useEffect(() => {
     if (!serverId) return;
     let active = true;
-    const load = () =>
-      orderService
-        .getOrder(serverId)
-        .then((raw) => {
-          if (!active) return;
-          setDetail(raw);
-          setLoadError(false);
-          execute((repo) => repo.syncOrdersFromApi([raw]));
-        })
-        .catch(() => {
-          if (active) setLoadError(true);
-        });
-    void load();
-    const timer = setInterval(() => void load(), 20_000);
+    void orderService
+      .getOrder(serverId)
+      .then((raw) => {
+        if (active && raw?.facilityId) { setFacilityId(raw.facilityId); execute(repo => repo.syncOrdersFromApi([raw])); }
+      })
+      .catch(() => {
+        // Sin conexión: el servidor valida la sede al guardar.
+      });
     return () => {
       active = false;
-      clearInterval(timer);
     };
   }, [serverId]);
-  const allowed = !loadError && clientCanReschedule(order, detail, !!serverId);
   const saveOnServer = (id: string) =>
     a.asyncRun(async () => {
+      if (!canReschedule(order)) throw Error("Contacta a la sede para reprogramar este pedido.");
       if (!isUuid(leg.timeSlotId))
-        throw Error("Elige un horario disponible para continuar.");
+        throw new Error("Elige un horario disponible para continuar.");
+      // Versión al día: evita pisar un cambio que la sede o el chofer hicieron mientras tanto.
       const fresh = await orderService.getOrder(id);
-      setDetail(fresh);
-      execute((repo) => repo.syncOrdersFromApi([fresh]));
-      if (!clientCanReschedule(order, fresh, true))
-        throw Error(
-          "Tu pedido ya no permite este cambio. Administración o supervisión debe coordinar la reprogramación.",
-        );
+      if (!canReschedule(mapBackendOrderToDomain(fresh))) throw Error("El pedido ya no admite cambios de horario desde la app.");
       const original = order.fulfillmentPlan.outbound;
       const addressChanged =
         isUuid(leg.addressId) && leg.addressFull !== original.addressFull;
@@ -285,74 +258,60 @@ function ScheduleEditor({ order, onClose }: { order: Order; onClose(): void }) {
       });
       execute((repo) => repo.syncOrdersFromApi([updated]));
     }, "Agenda actualizada.");
+  const [leg, setLeg] = useState<Leg>(() => clone(order.fulfillmentPlan.outbound));
   return (
     <Page
       footer={
         <>
-          {allowed ? (
-            <Button
-              label="Guardar nueva agenda"
-              busy={a.busy}
-              disabled={!leg.addressFull || !leg.timeSlotId}
-              onPress={() => {
-                if (serverId) {
-                  void saveOnServer(serverId).then((ok) => {
-                    if (ok) onClose();
-                  });
-                  return;
-                }
-                if (
-                  a.run(
-                    () =>
-                      execute((repo) =>
-                        repo.changeLeg(order.id, "OUTBOUND", leg),
-                      ),
-                    "Agenda actualizada.",
-                  )
+          <Button
+            label="Guardar nueva agenda"
+            busy={a.busy}
+            disabled={!leg.addressFull || !leg.timeSlotId || !canReschedule(order)}
+            onPress={() => {
+              if (serverId) {
+                void saveOnServer(serverId).then((ok) => {
+                  if (ok) onClose();
+                });
+                return;
+              }
+              if (
+                a.run(
+                  () => execute((r) => r.changeLeg(order.id, "OUTBOUND", leg)),
+                  "Agenda actualizada.",
                 )
-                  onClose();
-              }}
-            />
-          ) : null}
+              )
+                onClose();
+            }}
+          />
           <Button label="Cerrar cambios" secondary onPress={onClose} />
         </>
       }
     >
       <Badge>{order.id}</Badge>
-      {!allowed ? (
-        <Body>
-          {serverId && !detail && !loadError
-            ? "Consultando las condiciones de tu pedido…"
-            : loadError
-              ? "No pudimos consultar tu pedido. No se permiten cambios hasta actualizar la información."
-              : "La reprogramación ya no está disponible para el cliente. La sede debe coordinar los horarios vencidos."}
-        </Body>
-      ) : (
-        <>
-          <Body>
-            Puedes cambiar la entrega o el retiro mientras tu pedido permanezca
-            en planta. Se conservan el tiempo de corte y los cupos disponibles.
-            Una franja vencida la reprograma administración o supervisión.
-          </Body>
-          <FulfillmentPicker
-            leg="OUTBOUND"
-            value={leg}
-            onChange={setLeg}
-            lockMethod={!!serverId}
-            facilityId={detail?.facilityId}
-            notBefore={
-              serverId && order.fulfillmentPlan.inbound.timeSlotId
-                ? slotEnd(
-                    order.fulfillmentPlan.inbound.scheduledDate,
-                    order.fulfillmentPlan.inbound.timeSlotText,
-                  )
-                : undefined
-            }
-          />
-        </>
-      )}
+      {!canReschedule(order) && <Body>Contacta a la sede para coordinar cambios en este pedido.</Body>}
+      <Body muted>
+        {serverId
+          ? "Puedes cambiar la dirección y el horario mientras el tramo no haya iniciado y falte más del tiempo de corte. Si ya tenías chofer y cambias el horario, la sede asignará uno nuevo."
+          : "Se requiere 60 minutos de anticipación y que el tramo no haya iniciado."}
+      </Body>
+      {canReschedule(order) && <FulfillmentPicker
+        leg="OUTBOUND"
+        value={leg}
+        onChange={setLeg}
+        lockMethod={!!serverId}
+        facilityId={facilityId}
+        notBefore={
+          serverId &&
+          order.fulfillmentPlan.inbound.timeSlotId
+            ? slotEnd(
+                order.fulfillmentPlan.inbound.scheduledDate,
+                order.fulfillmentPlan.inbound.timeSlotText,
+              )
+            : undefined
+        }
+      />}
       {a.feedback}
     </Page>
   );
 }
-export { ClientOrderDetailScreen } from "../features/orders/ui/RequestDetailScreen";
+export { RequestDetailScreen as ClientOrderDetailScreen } from "../features/orders/ui/RequestDetailScreen";

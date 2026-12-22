@@ -95,7 +95,7 @@ function HandoffCode({
   return (
     <View style={styles.sheetContainer}>
       <View style={styles.securityBadge}>
-        <Icon name="lock-closed" size={14} color="#059669" />
+        <Icon name="lock-closed" size={14} color={theme.colors.success} />
         <Text style={styles.securityBadgeText}>
           Custodia verificada · Token único
         </Text>
@@ -133,7 +133,7 @@ function HandoffCode({
           <Icon
             name={copied ? "checkmark-circle" : "copy-outline"}
             size={16}
-            color={copied ? "#059669" : theme.colors.primary}
+            color={copied ? theme.colors.success : theme.colors.primary}
           />
           <Text
             style={[
@@ -185,14 +185,14 @@ export function HandoffCodeSheet({
 const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: theme.colors.border,
     borderRadius: 16,
     padding: 16,
     gap: 10,
   },
   activeCard: {
-    borderColor: "#93C5FD",
-    backgroundColor: "#F8FAFC",
+    borderColor: theme.colors.infoSoft,
+    backgroundColor: theme.colors.background,
   },
   header: {
     flexDirection: "row",
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: "#EFF6FF",
+    backgroundColor: theme.colors.infoSoft,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -221,15 +221,15 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
     fontWeight: "700",
-    color: "#0F172A",
+    color: theme.colors.text,
   },
   description: {
     fontSize: 13,
     lineHeight: 19,
   },
   showButton: {
-    borderColor: "#93C5FD",
-    backgroundColor: "#FFFFFF",
+    borderColor: theme.colors.infoSoft,
+    backgroundColor: theme.colors.surface,
     borderRadius: 12,
   },
   sheetContainer: {
@@ -241,9 +241,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#ECFDF5",
+    backgroundColor: theme.colors.successSoft,
     borderWidth: 1,
-    borderColor: "#A7F3D0",
+    borderColor: theme.colors.successSoft,
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 5,
@@ -252,37 +252,37 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: "700",
-    color: "#047857",
+    color: theme.colors.success,
   },
   sheetDescription: {
     textAlign: "center",
-    color: "#475569",
+    color: theme.colors.muted,
     fontSize: 13.5,
     lineHeight: 20,
   },
   tacticalFrame: {
     alignSelf: "center",
     padding: 18,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: theme.colors.background,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: theme.colors.border,
     position: "relative",
     alignItems: "center",
     justifyContent: "center",
   },
   qrInner: {
     padding: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: theme.colors.surface,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: theme.colors.border,
   },
   corner: {
     position: "absolute",
     width: 18,
     height: 18,
-    borderColor: "#143F73",
+    borderColor: theme.colors.primary,
   },
   cornerTL: {
     top: 8,
@@ -313,10 +313,10 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 6,
   },
   manualCodeBox: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: theme.colors.background,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: theme.colors.border,
     padding: 14,
     alignItems: "center",
     gap: 10,
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 25,
     fontWeight: "800",
-    color: "#0F172A",
+    color: theme.colors.text,
     textAlign: "center",
     fontVariant: ["tabular-nums"],
   },
@@ -336,22 +336,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: "#EFF6FF",
+    backgroundColor: theme.colors.infoSoft,
     borderWidth: 1,
-    borderColor: "#BFDBFE",
+    borderColor: theme.colors.infoSoft,
     minHeight: 36,
   },
   copyButtonSuccess: {
-    backgroundColor: "#ECFDF5",
-    borderColor: "#A7F3D0",
+    backgroundColor: theme.colors.successSoft,
+    borderColor: theme.colors.successSoft,
   },
   copyButtonText: {
     fontSize: 12.5,
     lineHeight: 17,
     fontWeight: "700",
-    color: "#143F73",
+    color: theme.colors.primary,
   },
   copyButtonTextSuccess: {
-    color: "#047857",
+    color: theme.colors.success,
   },
 });

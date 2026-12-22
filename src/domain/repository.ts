@@ -1,4 +1,4 @@
-import { clientCanChangeSchedule } from "./clientRescheduling";
+import { retainNotification } from "./notificationRetention";
 import {
   isCustomerHandoff,
   type CustomerHandoffType,
@@ -495,14 +495,24 @@ export class LaundryRepository {
 
       if (existingIndex >= 0) {
         const prev = this.state.orders[existingIndex];
+        if (prev.backendVersion !== undefined && raw.version < prev.backendVersion) return;
         this.state.orders[existingIndex] = {
           ...prev,
           ...domainOrder,
           items:
-            domainOrder.items && domainOrder.items.length > 0
+            "items" in raw && Array.isArray(raw.items)
               ? domainOrder.items
               : prev.items,
-          fulfillmentPlan: domainOrder.fulfillmentPlan ?? prev.fulfillmentPlan,
+          fulfillmentPlan: "legs" in raw && Array.isArray(raw.legs) ? domainOrder.fulfillmentPlan : prev.fulfillmentPlan,
+          pickup: "legs" in raw && Array.isArray(raw.legs) ? domainOrder.pickup : prev.pickup,
+          delivery: "legs" in raw && Array.isArray(raw.legs) ? domainOrder.delivery : prev.delivery,
+          pricing: "itemsSubtotal" in raw ? domainOrder.pricing : { ...prev.pricing, total: domainOrder.pricing.total },
+          scheduling: "scheduling" in raw ? domainOrder.scheduling : prev.scheduling,
+          paymentMethod: "paymentMethodKind" in raw ? domainOrder.paymentMethod : prev.paymentMethod,
+          pricingModel: "pricingModel" in raw ? domainOrder.pricingModel : prev.pricingModel,
+          weightTierName: "weightTier" in raw ? domainOrder.weightTierName : prev.weightTierName,
+          estimatedWeightLb: "estimatedWeightLb" in raw ? domainOrder.estimatedWeightLb : prev.estimatedWeightLb,
+          facilityName: "facility" in raw ? domainOrder.facilityName : prev.facilityName,
           // La lista llega sin eventos: se conserva el historial ya cargado desde el detalle.
           timeline:
             "events" in raw && raw.events?.length
@@ -883,8 +893,6 @@ export class LaundryRepository {
   changeLeg(orderId: string, legName: "INBOUND" | "OUTBOUND", next: Leg): void {
     slotContext(legName, next.method);
     const o = this.order(orderId, "CLIENT");
-    if (!clientCanChangeSchedule(o.status, legName))
-      throw Error("Solo puedes reprogramar la salida mientras tu pedido está en planta.");
     this.editable(o, legName);
     this.validateLeg(next);
     const old =
@@ -1190,6 +1198,12 @@ export class LaundryRepository {
       ...items.map((item) => ({ ...item, customerId: c.id })),
       ...others,
     ];
+  }
+  pruneReadNotifications(): void {
+    const customer = this.client();
+    this.state.notifications = this.state.notifications.filter(item =>
+      item.customerId !== customer.id || retainNotification(item),
+    );
   }
   upsertNotificationFromApi(item: NotificationItem): void {
     const c = this.client();

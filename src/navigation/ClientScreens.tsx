@@ -1,5 +1,4 @@
 import { SupportScreen } from "../screens/support/SupportScreen";
-import { ClientOrderHistoryScreen } from "../features/orders/ui/RequestHistoryScreen";
 import { AddressesScreen } from "../screens/addresses/AddressesScreen";
 import { NotificationsScreen } from "../screens/notifications/NotificationsScreen";
 import { WalletScreen } from "../screens/payments/WalletScreen";
@@ -37,7 +36,6 @@ export function clientScreens() {
         component={ClientScheduleScreen}
         getId={({ params }) => params.orderId}
       />
-      <Stack.Screen name="ClientOrderHistory" component={ClientOrderHistoryScreen} getId={({ params }) => params.orderId} />
       <Stack.Screen name="ClientTracking" component={TrackingScreen} />
       <Stack.Screen name="ClientWallet" component={WalletScreen} />
       <Stack.Screen

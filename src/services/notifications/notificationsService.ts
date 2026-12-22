@@ -21,6 +21,9 @@ export interface ServerNotificationListResponse {
   total: number;
   unread: number;
   data: ServerNotification[];
+  totalAll?: number;
+  hasMore?: boolean;
+  nextCursor?: { before: string; beforeId: string } | null;
 }
 
 export type DevicePlatform = "IOS" | "ANDROID" | "WEB";
@@ -60,6 +63,7 @@ export function mapServerNotificationToItem(
     body: raw.body,
     category: raw.category,
     timeAgo: formatRelativeTimeEs(raw.createdAt),
+    createdAt: raw.createdAt,
     isRead: Boolean(raw.readAt),
     relatedOrderId: raw.orderId ?? undefined,
   };
@@ -69,6 +73,8 @@ export async function listNotifications(opts?: {
   unread?: boolean;
   page?: number;
   pageSize?: number;
+  before?: string;
+  beforeId?: string;
   accessToken?: string | null;
 }): Promise<ServerNotificationListResponse> {
   const accessToken = await resolveAccessToken(opts?.accessToken);
@@ -78,9 +84,10 @@ export async function listNotifications(opts?: {
   if (opts?.pageSize !== undefined) {
     params.set("pageSize", String(opts.pageSize));
   }
-  const qs = params.toString();
+  if (opts?.before) params.set("before", opts.before);
+  if (opts?.beforeId) params.set("beforeId", opts.beforeId);
   return apiClient.get<ServerNotificationListResponse>(
-    `/notifications${qs ? `?${qs}` : ""}`,
+    `/notifications${params.size ? `?${params.toString()}` : ""}`,
     { accessToken },
   );
 }

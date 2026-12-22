@@ -16,6 +16,25 @@ export const GUAYAQUIL_SECTORS = [
 
 export const MAP_MODE_STORAGE_KEY = "laundry.map-theme-mode.v1";
 
+/** Colores del mapa. El modo táctico conserva contraste sobre teselas oscuras. */
+export const mapColors = {
+  lightBg: "#DCE7F3",
+  lightText: "#0A1F44",
+  lightMuted: "#55657F",
+  lightLine: "#0D3E7C",
+  lightAccent: "#136FD8",
+  tacticalBg: "#0A1F44",
+  tacticalBorder: "#33435C",
+  tacticalText: "#F3F8FD",
+  tacticalMuted: "#8496AF",
+  tacticalLine: "#5BAFF9",
+  lime: "#8FCF6A",
+  success: "#2E7D5B",
+  searching: "#FACC15",
+  searchingDeep: "#CA8A04",
+  white: "#FFFFFF",
+} as const;
+
 export const OSM_TILE_URLS = {
   tactical: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
   light: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",

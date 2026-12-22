@@ -1,6 +1,6 @@
 import { Text, View } from "react-native";
 import { Button, colors, ui } from "./ui";
-import { Skeleton } from "./presentation";
+import { WasherMark } from "../design-system/motion/WasherMark";
 
 export function BootstrapState({
   error,
@@ -34,9 +34,7 @@ export function BootstrapState({
         </>
       ) : (
         <>
-          <View style={{ width: "80%", maxWidth: 400 }}>
-            <Skeleton lines={4} />
-          </View>
+          <WasherMark size={132} washing />
           <Text style={ui.muted}>Cargando Laundry...</Text>
         </>
       )}

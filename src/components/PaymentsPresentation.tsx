@@ -33,7 +33,7 @@ export function PaymentMethodCard({
           <Icon
             name={method.kind === "CARD" ? "card-outline" : "business-outline"}
             size={20}
-            color="#FFFFFF"
+            color={theme.colors.onPrimary}
           />
         </View>
         <View style={paymentStyles.methodInfo}>
@@ -85,8 +85,8 @@ export function PaymentCardPreview({
   return (
     <View style={paymentStyles.preview}>
       <View style={paymentStyles.previewTop}>
-        <Icon name="wifi-outline" size={24} color="#FFFFFF" />
-        <Icon name="card-outline" size={28} color="#FFFFFF" />
+        <Icon name="wifi-outline" size={24} color={theme.colors.onPrimary} />
+        <Icon name="card-outline" size={28} color={theme.colors.onPrimary} />
       </View>
       <Text style={paymentStyles.previewNumber}>
         **** **** **** {last4 || "****"}
@@ -112,11 +112,11 @@ export const paymentStyles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     fontWeight: "700",
-    color: "#374151",
+    color: theme.colors.text,
   },
   methodCard: {
     borderWidth: 1.5,
-    borderColor: "#E5E7EB",
+    borderColor: theme.colors.border,
     borderRadius: 12,
     padding: 14,
     gap: 4,
@@ -143,7 +143,7 @@ export const paymentStyles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
     fontWeight: "700",
-    color: "#374151",
+    color: theme.colors.text,
     flexShrink: 1,
   },
   defaultBadge: {
@@ -156,7 +156,7 @@ export const paymentStyles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
-  number: { fontSize: 14, lineHeight: 20, fontWeight: "600", color: "#111827" },
+  number: { fontSize: 14, lineHeight: 20, fontWeight: "600", color: theme.colors.text },
   addButton: {
     borderRadius: 12,
     borderWidth: 1.5,
@@ -181,7 +181,7 @@ export const paymentStyles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 26,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: theme.colors.onPrimary,
     letterSpacing: 1,
   },
   previewBottom: {
@@ -190,12 +190,12 @@ export const paymentStyles = StyleSheet.create({
     gap: 12,
   },
   previewHolder: { flex: 1, gap: 2 },
-  previewLabel: { fontSize: 10, lineHeight: 16, color: "#E8EEF5" },
+  previewLabel: { fontSize: 10, lineHeight: 16, color: theme.colors.soft },
   previewValue: {
     fontSize: 13,
     lineHeight: 19,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: theme.colors.onPrimary,
   },
   form: { gap: 16 },
   splitFields: { flexDirection: "row", flexWrap: "wrap", gap: 12 },

@@ -12,8 +12,8 @@ import {
 } from "../services/slots/slotService";
 import { currentCustomer, slotRange } from "../domain/repository";
 import type { Facility, Leg, TimeSlot } from "../domain/models";
-import { Badge, Body, Button, Card, Choice, Title } from "./ui";
-import { SegmentedControl } from "./presentation";
+import { contentColors, Badge, Body, Button, Card, Choice, Title  } from "./ui";
+import { SegmentedControl, Skeleton } from "./presentation";
 import { ScheduleCalendar } from "./ScheduleCalendar";
 import {
   FulfillmentHint,
@@ -314,7 +314,7 @@ export function FulfillmentPicker({
         )}
         {!!slotNotice && (
           <View testID="slot_notice" accessibilityRole="alert">
-            <Body style={{ color: "#B45309" }}>{slotNotice}</Body>
+            <Body style={{ color: contentColors.warning }}>{slotNotice}</Body>
           </View>
         )}
         {slots
@@ -354,7 +354,7 @@ export function FulfillmentPicker({
               </View>
             );
           })}
-        {!slots.length && loadingSlots && <Body muted>Cargando horarios...</Body>}
+        {!slots.length && loadingSlots && <Skeleton lines={3} />}
         {slotsError && !loadingSlots && (
           <View accessibilityRole="alert" style={{ gap: 12 }}>
             <Body>No se pudieron consultar los horarios. Revisa tu conexión e intenta de nuevo.</Body>

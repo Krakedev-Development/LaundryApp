@@ -1,20 +1,8 @@
 import { theme, type Palette } from "./tokens";
 
-/** Visual reference: 4fa1bd3. Navigation, motion and layout contracts stay current. */
+/** Glacier + Pistachio. Navigation, motion and layout contracts stay current. */
 export const contentColors: Palette = {
   ...theme.colors,
-  background: "#F7F9FC",
-  soft: "#E8EEF5",
-  border: "#D6DFEA",
-  divider: "#EEF1F4",
-  text: "#1F2937",
-  muted: "#6B7280",
-  disabled: "#9CA3AF",
-  warning: "#92400E",
-  warningSoft: "#FEF3C7",
-  info: "#143F73",
-  infoSoft: "#E8EEF5",
-  focus: "#3B82F6",
 };
 
 export const contentTheme = {
@@ -34,7 +22,7 @@ export const contentTheme = {
   },
   shadow: {
     subtle: {
-      shadowColor: "#000000",
+      shadowColor: "#0A1F44",
       shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.06,
       shadowRadius: 8,
@@ -42,12 +30,12 @@ export const contentTheme = {
     },
   },
   accent: {
-    limeSoft: "#F1F8DF",
-    limeInk: "#638021",
-    aquaSoft: "#E7F7F9",
+    limeSoft: "#F3FBE6",
+    limeInk: "#2E5D2C",
+    aquaSoft: "#EAF6FF",
     purple: "#7C3AED",
     purpleSoft: "#EDE9FE",
-    complete: "#6B7280",
-    completeSoft: "#F3F4F6",
+    complete: "#55657F",
+    completeSoft: "#EAF1F8",
   },
 };

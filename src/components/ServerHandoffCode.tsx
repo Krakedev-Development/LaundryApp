@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import { Body, Button, Card, Icon, Title, useAction } from "./ui";
@@ -22,15 +22,20 @@ export function ServerHandoffCode({
   type,
   title,
   description,
+  requestOnOpen = false,
+  triggerLabel = "Mostrar código",
 }: {
   orderId: string;
   type: CustomerHandoffType;
   title: string;
   description: string;
+  requestOnOpen?: boolean;
+  triggerLabel?: string;
 }) {
   const a = useAction();
   const [issued, setIssued] = useState<IssuedHandoff | null>(null);
   const [now, setNow] = useState(Date.now());
+  const requested = useRef(false);
 
   useEffect(() => {
     if (!issued) return;
@@ -43,6 +48,10 @@ export function ServerHandoffCode({
       setIssued(await orderService.issueHandoff(orderId, type));
       setNow(Date.now());
     });
+
+  useEffect(() => {
+    if (requestOnOpen && !requested.current) { requested.current = true; void generate(); }
+  }, [requestOnOpen]);
 
   const left = issued ? minutesLeft(issued.expiresAt, now) : 0;
   const expired = !!issued && left === 0;
@@ -88,7 +97,7 @@ export function ServerHandoffCode({
         <>
           {expired ? <Body>El código venció. Genera uno nuevo.</Body> : null}
           <Button
-            label="Mostrar código"
+            label={a.busy ? "Generando código..." : triggerLabel}
             icon="qr-code-outline"
             busy={a.busy}
             onPress={() => void generate()}
@@ -102,8 +111,8 @@ export function ServerHandoffCode({
 const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
-    borderColor: "#93C5FD",
-    backgroundColor: "#F8FAFC",
+    borderColor: theme.colors.infoSoft,
+    backgroundColor: theme.colors.background,
     borderRadius: 16,
     padding: 16,
     gap: 10,
@@ -113,25 +122,25 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: "#EFF6FF",
+    backgroundColor: theme.colors.infoSoft,
     alignItems: "center",
     justifyContent: "center",
   },
-  title: { flex: 1, fontSize: 16, lineHeight: 22, fontWeight: "700", color: "#0F172A" },
+  title: { flex: 1, fontSize: 16, lineHeight: 22, fontWeight: "700", color: theme.colors.text },
   codeBox: { alignItems: "center", gap: 12 },
   qrInner: {
     padding: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: theme.colors.surface,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: theme.colors.border,
   },
   code: {
     fontSize: 32,
     lineHeight: 40,
     fontWeight: "800",
     letterSpacing: 4,
-    color: "#0F172A",
+    color: theme.colors.text,
     fontVariant: ["tabular-nums"],
   },
 });

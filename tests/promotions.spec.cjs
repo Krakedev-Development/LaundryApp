@@ -54,13 +54,26 @@ async function openHome(page) {
   await expect(page.getByText("Tu solicitud activa", { exact: true })).toBeVisible();
 }
 
+test("Inicio muestra promociones generales y excluye cupones canjeados por puntos", async ({ page }) => {
+  await servePromotions(page, [christmas,
+    { ...fixed, code: "CANJE-A7EA0F3B", name: "Recompensa personal de puntos", isPersonal: true },
+    { ...fixed, code: "CANJE-7FAA3BDE", name: "Cupon antiguo en cache" },
+  ]);
+  await openHome(page);
+  await expect(page.getByText("Especial de Navidad", { exact: true })).toBeVisible();
+  await expect(page.getByText("Recompensa personal de puntos", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Cupon antiguo en cache", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Ver todas las promociones" }).click();
+  await expect(page.getByText("Recompensa personal de puntos", { exact: true })).toHaveCount(0);
+});
+
 
 test("sin promociones: banner corporativo compacto con una sola acción de nueva solicitud", async ({ page }) => {
   await servePromotions(page, []);
   await openHome(page);
   await expect(page.getByText("Ropa fresca, tiempo para ti.")).toBeVisible();
   await expect(page.getByText("Promociones para ti")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Nueva solicitud", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("tab", { name: "Solicitar", exact: true })).toHaveCount(1);
   await page.screenshot({ path: "test-results/promotions-home-empty.png" });
 });
 
@@ -75,7 +88,7 @@ test("una promoción: banner fijo a todo el ancho, sin indicadores, y detalle co
   // El código no se repite en el banner.
   await expect(page.getByText("NAVIDAD2026")).toHaveCount(0);
   // La acción principal sigue visible y separada.
-  await expect(page.getByRole("button", { name: "Nueva solicitud", exact: true })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Solicitar", exact: true })).toBeVisible();
   const box = await banner.boundingBox();
   const viewport = page.viewportSize();
   expect(box.width).toBeGreaterThan(viewport.width - 48);
@@ -132,4 +145,56 @@ test("en una pantalla angosta el banner y las tarjetas no desbordan", async ({ p
   await expect(page.getByText("Disponibles para ti")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.screenshot({ path: "test-results/promotions-benefits-narrow.png", fullPage: true });
+});
+
+test("arrastrar promociones con mouse alinea la última tarjeta sin abrirla y permite volver", async ({ page }) => {
+  await servePromotions(page, [christmas, fixed]);
+  await openHome(page);
+  const track = page.getByRole("region", { name: "Promociones disponibles" });
+  const box = await track.boundingBox();
+  const drag = async (from, to) => {
+    await page.mouse.move(box.x + from, box.y + 65);
+    await page.mouse.down();
+    await page.mouse.move(box.x + to, box.y + 70, { steps: 15 });
+    await page.mouse.up();
+  };
+  await drag(box.width - 40, 30);
+  await expect(page.getByLabel("Promociones, 2 de 2")).toBeVisible();
+  await expect.poll(() => track.evaluate(el => Math.abs(el.children[1].getBoundingClientRect().left - el.getBoundingClientRect().left))).toBeLessThan(2);
+  await expect(page.getByText("Detalle de promoción", { exact: true })).toHaveCount(0);
+  await drag(30, box.width - 40);
+  await expect.poll(() => track.evaluate(el => el.scrollLeft)).toBeLessThan(2);
+  await page.getByRole("button", { name: /Especial de Navidad\. 20% de descuento/ }).click();
+  await expect(page.getByText("Detalle de promoción", { exact: true })).toBeVisible();
+});
+
+test.describe("gestos táctiles del carrusel", () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test("desliza sobre las tarjetas en ambos sentidos y conserva el scroll vertical de Inicio", async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 720 });
+    const warnings = [];
+    page.on("console", message => { if (message.text().includes("ScrollView doesn't take rejection")) warnings.push(message.text()); });
+    await servePromotions(page, [christmas, fixed, broken]);
+    await openHome(page);
+    const track = page.getByRole("region", { name: "Promociones disponibles" });
+    const box = await track.boundingBox();
+    const session = await page.context().newCDPSession(page);
+    const swipe = async (x, y, dx, dy) => {
+      await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      for (let i = 1; i <= 12; i++) {
+        await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + dx * i / 12, y: y + dy * i / 12 }] });
+        await page.waitForTimeout(20);
+      }
+      await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    await swipe(box.x + box.width - 30, box.y + 90, -box.width * 0.75, 8);
+    await expect.poll(() => track.evaluate(el => el.scrollLeft)).toBeGreaterThan(100);
+    await expect(page.getByText("Detalle de promoción", { exact: true })).toHaveCount(0);
+    await page.waitForTimeout(400);
+    await swipe(box.x + 30, box.y + 90, box.width * 0.75, -8);
+    await expect.poll(() => track.evaluate(el => el.scrollLeft)).toBeLessThan(2);
+    await swipe(box.x + 120, box.y + 100, 5, -180);
+    await expect.poll(async () => (await track.boundingBox()).y).toBeLessThan(box.y - 30);
+    expect(warnings).toEqual([]);
+  });
 });

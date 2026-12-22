@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text } from "react-native";
 import { tactile } from "../../design-system/interaction";
-import { Icon } from "../ui";
+import { contentColors, Icon  } from "../ui";
 
 export function ProfileLogout({ onPress }: { onPress(): void }) {
   return (
@@ -16,7 +16,7 @@ export function ProfileLogout({ onPress }: { onPress(): void }) {
         pressed && styles.logoutPressed,
       ]}
     >
-      <Icon name="log-out-outline" size={18} color="#B91C1C" />
+      <Icon name="log-out-outline" size={18} color={contentColors.danger} />
       <Text style={styles.logoutText}>Cerrar sesión</Text>
     </Pressable>
   );
@@ -29,9 +29,9 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 14,
     minHeight: 52,
-    backgroundColor: "#FEE2E2",
+    backgroundColor: contentColors.dangerSoft,
     borderWidth: 1,
-    borderColor: "#FECACA",
+    borderColor: contentColors.dangerSoft,
     borderRadius: 14,
   },
   logoutPressed: {
@@ -42,6 +42,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 21,
     fontWeight: "800",
-    color: "#B91C1C",
+    color: contentColors.danger,
   },
 });

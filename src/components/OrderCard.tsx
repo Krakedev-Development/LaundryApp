@@ -106,9 +106,9 @@ export function OrderCard({
               justifyContent: "space-between",
               borderTopWidth: 1,
               borderTopColor: orders
-                ? "#F3F4F6"
+                ? contentColors.soft
                 : home
-                  ? "#BFDBFE"
+                  ? contentColors.infoSoft
                   : contentColors.divider,
               paddingTop: 8,
               marginTop: 4,
@@ -116,7 +116,7 @@ export function OrderCard({
           ]}
         >
           <OrderMetadataContainer active={orders} style={ordersStyles.time}>
-            {orders && <Icon name="time-outline" size={12} color="#9CA3AF" />}
+            {orders && <Icon name="time-outline" size={12} color={contentColors.disabled} />}
             <Body
               muted
               style={
@@ -183,11 +183,11 @@ function OrderMetadataContainer({
 
 const homeOrderStyles = StyleSheet.create({
   card: {
-    backgroundColor: "#F0F7FF",
+    backgroundColor: contentColors.infoSoft,
     borderWidth: 1.5,
-    borderColor: "#93C5FD",
+    borderColor: contentColors.infoSoft,
     borderRadius: 16,
-    shadowColor: "#143F73",
+    shadowColor: contentColors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 10,
@@ -197,12 +197,12 @@ const homeOrderStyles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 21,
     fontWeight: "800",
-    color: "#143F73",
+    color: contentColors.primary,
     letterSpacing: 0.2,
   },
-  caption: { color: "#1E3A8A", fontSize: 12.5, lineHeight: 18 },
+  caption: { color: contentColors.dark, fontSize: 12.5, lineHeight: 18 },
   amount: {
-    color: "#143F73",
+    color: contentColors.primary,
     fontWeight: "800",
     fontSize: 15,
     fontVariant: ["tabular-nums"],

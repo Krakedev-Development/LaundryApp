@@ -7,15 +7,15 @@ import { Card, Icon, Title, type IconName } from "./ui";
 // Las tarjetas de promoción viven en features/promotions.
 
 const planTones: Record<string, { ink: string; soft: string }> = {
-  "plan-basic": { ink: "#6B7280", soft: "#F3F4F6" },
+  "plan-basic": { ink: theme.colors.muted, soft: theme.colors.soft },
   "plan-standard": { ink: theme.colors.primary, soft: theme.colors.soft },
   "plan-premium": { ink: "#7C3AED", soft: "#EDE9FE" },
 };
 const dynamicPlanPalette: { ink: string; soft: string }[] = [
   { ink: theme.colors.primary, soft: theme.colors.soft },
-  { ink: "#0F766E", soft: "#CCFBF1" },
+  { ink: theme.colors.success, soft: theme.colors.successSoft },
   { ink: "#7C3AED", soft: "#EDE9FE" },
-  { ink: "#B45309", soft: "#FEF3C7" },
+  { ink: theme.colors.warning, soft: theme.colors.warningSoft },
 ];
 export const membershipTone = (idOrName: string, name = "", index?: number) => {
   if (planTones[idOrName]) return planTones[idOrName];
@@ -44,7 +44,7 @@ export function PointsSummary({ points, children }: { points: number; children: 
     <Card style={benefitStyles.pointsCard}>
       <View style={benefitStyles.pointsRow}>
         <View style={benefitStyles.pointsIconBadge}>
-          <Icon name="star" size={24} color="#B45309" />
+          <Icon name="star" size={24} color={theme.colors.warning} />
         </View>
         <Title style={benefitStyles.pointsHeading}>
           <Text style={benefitStyles.pointsNumber}>{points}</Text>
@@ -70,13 +70,13 @@ export const benefitStyles = StyleSheet.create({
   promoCount: { fontSize: 13, lineHeight: 18, color: theme.colors.muted },
   conditionText: { flex: 1, fontSize: 12, lineHeight: 18 },
   pointsCard: {
-    backgroundColor: "#FFFBEB",
+    backgroundColor: theme.colors.warningSoft,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#FDE68A",
+    borderColor: theme.colors.warningSoft,
     padding: 18,
     gap: 12,
-    shadowColor: "#B45309",
+    shadowColor: theme.colors.warning,
     shadowOpacity: 0.06,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
@@ -87,13 +87,13 @@ export const benefitStyles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 14,
-    backgroundColor: "#FEF3C7",
+    backgroundColor: theme.colors.warningSoft,
     borderWidth: 1,
-    borderColor: "#FCD34D",
+    borderColor: theme.colors.warning,
     alignItems: "center",
     justifyContent: "center",
   },
-  pointsHeading: { flex: 1, color: "#92400E" },
+  pointsHeading: { flex: 1, color: theme.colors.warning },
   pointsNumber: {
     fontSize: 30,
     lineHeight: 36,
@@ -101,14 +101,14 @@ export const benefitStyles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   pointsLabel: { fontSize: 12, lineHeight: 18, fontWeight: "600" },
-  pointsExplanation: { color: "#92400E", fontSize: 12, lineHeight: 18 },
+  pointsExplanation: { color: theme.colors.warning, fontSize: 12, lineHeight: 18 },
   rewardCard: {
     padding: 16,
     gap: 14,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    shadowColor: "#0F172A",
+    shadowColor: theme.colors.text,
     shadowOpacity: 0.04,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
@@ -132,7 +132,7 @@ export const benefitStyles = StyleSheet.create({
     color: theme.colors.primary,
     fontVariant: ["tabular-nums"],
   },
-  rewardDescription: { fontSize: 13, lineHeight: 19, color: "#374151" },
+  rewardDescription: { fontSize: 13, lineHeight: 19, color: theme.colors.text },
   rewardButton: { borderRadius: 12, minHeight: 48 },
   redemption: {
     padding: 14,
@@ -147,15 +147,15 @@ export const benefitStyles = StyleSheet.create({
     gap: 16,
     borderWidth: 2,
     borderRadius: 18,
-    shadowColor: "#0F172A",
+    shadowColor: theme.colors.text,
     shadowOpacity: 0.04,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
     elevation: 1,
   },
   currentPlan: {
-    backgroundColor: "#F8FAFC",
-    shadowColor: "#143F73",
+    backgroundColor: theme.colors.background,
+    shadowColor: theme.colors.primary,
     shadowOpacity: 0.12,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
@@ -184,12 +184,12 @@ export const benefitStyles = StyleSheet.create({
     fontSize: 28,
     lineHeight: 35,
     fontWeight: "800",
-    color: "#111827",
+    color: theme.colors.text,
     fontVariant: ["tabular-nums"],
   },
   planPeriod: { fontSize: 14, lineHeight: 20 },
   features: { gap: 10 },
   feature: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  featureText: { flex: 1, fontSize: 13, lineHeight: 19, color: "#374151" },
+  featureText: { flex: 1, fontSize: 13, lineHeight: 19, color: theme.colors.text },
   planButton: { borderRadius: 12, borderWidth: 0, paddingVertical: 14 },
 });

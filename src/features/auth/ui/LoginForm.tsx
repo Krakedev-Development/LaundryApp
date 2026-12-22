@@ -2,7 +2,7 @@ import { LoginAccessOptions } from "./LoginAccessOptions";
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { Page } from "../../../components/Page";
-import { Body, Button, Card, Field, useAction } from "../../../components/ui";
+import { contentColors, Body, Button, Card, Field, useAction } from "../../../components/ui";
 import { LoginBrand, loginStyles } from "../../../components/LoginPresentation";
 import { passwordHash } from "../../../services/passwordHash";
 export function LoginForm({
@@ -21,7 +21,7 @@ export function LoginForm({
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState("");
   return (
-    <Page backgroundColor="#F7F8FD" contentContainerStyle={loginStyles.page}>
+    <Page backgroundColor={contentColors.background} contentContainerStyle={loginStyles.page}>
       <View style={loginStyles.content}>
         <LoginBrand />
         <Body muted style={loginStyles.subtitle}>

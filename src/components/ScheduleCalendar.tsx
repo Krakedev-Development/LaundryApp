@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { tactile } from "../design-system/interaction";
-import { IconButton, Title } from "./ui";
+import { contentColors, IconButton, Title  } from "./ui";
 
 const months = [
   "Enero",
@@ -124,10 +124,10 @@ export function ScheduleCalendar({
 
 const calendarStyles = StyleSheet.create({
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: contentColors.surface,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: contentColors.border,
     paddingVertical: 10,
   },
   navigation: {
@@ -141,7 +141,7 @@ const calendarStyles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
     fontWeight: "700",
-    color: "#0F172A",
+    color: contentColors.text,
     flexShrink: 1,
     textAlign: "center",
   },
@@ -152,7 +152,7 @@ const calendarStyles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
     fontWeight: "700",
-    color: "#64748B",
+    color: contentColors.muted,
   },
   grid: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 4 },
   cell: {
@@ -169,11 +169,11 @@ const calendarStyles = StyleSheet.create({
     justifyContent: "center",
   },
   available: {
-    backgroundColor: "#F0F7FF",
+    backgroundColor: contentColors.infoSoft,
   },
   selected: {
-    backgroundColor: "#2563EB",
-    shadowColor: "#2563EB",
+    backgroundColor: contentColors.primary,
+    shadowColor: contentColors.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 4,
@@ -183,10 +183,10 @@ const calendarStyles = StyleSheet.create({
   dayText: {
     fontSize: 15,
     lineHeight: 21,
-    color: "#0F172A",
+    color: contentColors.text,
     fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
-  selectedText: { color: "#FFFFFF", fontWeight: "700" },
-  unavailableText: { color: "#94A3B8" },
+  selectedText: { color: contentColors.onPrimary, fontWeight: "700" },
+  unavailableText: { color: contentColors.disabled },
 });

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import { Body, Button, Icon, ui, useAction } from "./ui";
+import { contentColors, Body, Button, Icon, ui, useAction  } from "./ui";
 import { BottomSheet } from "./overlay/OverlayPortal";
 import { pickPhoto } from "../services/media";
 
@@ -149,8 +149,8 @@ const styles = StyleSheet.create({
   },
   guideContainer: {
     width: "100%",
-    backgroundColor: "#F8FAFC",
-    borderColor: "#0F4C81",
+    backgroundColor: contentColors.background,
+    borderColor: contentColors.primary,
     borderWidth: 2,
     borderStyle: "dashed",
     overflow: "hidden",
@@ -173,9 +173,9 @@ const styles = StyleSheet.create({
   },
   guideWithImage: {
     borderStyle: "solid",
-    borderColor: "#CBD5E1",
+    borderColor: contentColors.border,
     borderWidth: 1,
-    backgroundColor: "#000",
+    backgroundColor: contentColors.text,
   },
   imagePreview: {
     width: "100%",
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   retakeText: {
-    color: "#FFFFFF",
+    color: contentColors.onPrimary,
     fontSize: 12,
     fontWeight: "bold",
   },
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: "#E0F2FE",
+    backgroundColor: contentColors.infoSoft,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 8,
@@ -220,13 +220,13 @@ const styles = StyleSheet.create({
   guideTitle: {
     fontSize: 13,
     fontWeight: "bold",
-    color: "#0F4C81",
+    color: contentColors.primary,
     textAlign: "center",
     marginBottom: 4,
   },
   guideSubtitle: {
     fontSize: 11,
-    color: "#64748B",
+    color: contentColors.muted,
     textAlign: "center",
   },
   cornersContainer: {
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     width: 18,
     height: 18,
-    borderColor: "#0F4C81",
+    borderColor: contentColors.primary,
   },
   cornerTL: {
     top: 0,

@@ -32,7 +32,7 @@ const styles = StyleSheet.create({
     gap: 12,
     minHeight: 64,
   },
-  rowDivider: { borderBottomWidth: 1, borderBottomColor: "#F3F4F6" },
+  rowDivider: { borderBottomWidth: 1, borderBottomColor: theme.colors.soft },
   detailIcon: {
     width: 32,
     height: 32,

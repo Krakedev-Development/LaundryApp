@@ -1,4 +1,3 @@
-import { fetchProtectedImage } from "../api/protectedImage";
 import type {
   Address,
   DeliveryInfo,
@@ -103,6 +102,9 @@ export interface BackendOrderLeg {
   id: string;
   kind: "INBOUND" | "OUTBOUND";
   method: "DRIVER" | "CUSTOMER";
+  status?: string;
+  startedAt?: string | null;
+  completedAt?: string | null;
   addressText: string;
   latitude: number | string;
   longitude: number | string;
@@ -171,6 +173,10 @@ export interface IssuedHandoff {
   code: string;
   qrToken: string;
   expiresAt: string;
+}
+export interface HandoffReceipt {
+  id: string; type: string; status: string; usedAt?: string | null;
+  receivedCount?: number | null; declaredCount?: number | null;
 }
 
 export interface BackendOrderEvent {
@@ -264,12 +270,7 @@ export interface OrderEtaApiResponse {
 }
 
 export interface BackendOrderDetails extends BackendOrderSummary {
-  scheduling?: {
-    requiresReschedule: boolean;
-    expiredLegs: ("INBOUND" | "OUTBOUND")[];
-    timezone?: string;
-    cutoffMinutes?: number;
-  };
+  scheduling?: Order["scheduling"];
   transferProofs?: TransferProof[];
   customerId?: string;
   // Solo en el detalle: lo pagado y lo que falta pagar.
@@ -281,7 +282,7 @@ export interface BackendOrderDetails extends BackendOrderSummary {
   estimatedWeightLb?: string | number | null;
   pricePerPound?: string | number | null;
   weightTier?: { id: string; name: string } | null;
-  facility?: { id: string; name: string } | null;
+  facility?: { id: string; name: string; address?: string } | null;
   itemsSubtotal?: string | number;
   extrasTotal?: string | number;
   discount?: string | number;
@@ -366,26 +367,28 @@ export function mapBackendOrderToDomain(
 
   const inboundDomainLeg: Leg = {
     method: (inboundLeg?.method as Leg["method"]) ?? "DRIVER",
-    addressFull: inboundLeg?.addressText ?? "Guayaquil, Ecuador",
+    addressFull: inboundLeg?.addressText ?? "",
     scheduledDate: inboundLeg?.slot?.date ? inboundLeg.slot.date.slice(0, 10) : "",
     timeSlotId: inboundLeg?.slot?.id,
     timeSlotText: inboundLeg?.slot
       ? `${inboundLeg.slot.startTime} - ${inboundLeg.slot.endTime}`
       : "",
-    status: "SCHEDULED",
+    status: inboundLeg?.status ?? "PENDING",
+    completedAt: inboundLeg?.completedAt ?? undefined,
     latitude: inboundLeg ? Number(inboundLeg.latitude) : GUAYAQUIL_DEFAULT_COORDINATES.latitude,
     longitude: inboundLeg ? Number(inboundLeg.longitude) : GUAYAQUIL_DEFAULT_COORDINATES.longitude,
   };
 
   const outboundDomainLeg: Leg = {
-    method: (outboundLeg?.method as Leg["method"]) ?? (raw.mode === "HOME_STORE" ? "CUSTOMER" : "DRIVER"),
-    addressFull: outboundLeg?.addressText ?? "Guayaquil, Ecuador",
+    method: raw.mode === "HOME_STORE" ? "CUSTOMER" : "DRIVER",
+    addressFull: outboundLeg?.addressText ?? "",
     scheduledDate: outboundLeg?.slot?.date ? outboundLeg.slot.date.slice(0, 10) : "",
     timeSlotId: outboundLeg?.slot?.id,
     timeSlotText: outboundLeg?.slot
       ? `${outboundLeg.slot.startTime} - ${outboundLeg.slot.endTime}`
       : "",
-    status: "SCHEDULED",
+    status: outboundLeg?.status ?? "PENDING",
+    completedAt: outboundLeg?.completedAt ?? undefined,
     latitude: outboundLeg ? Number(outboundLeg.latitude) : GUAYAQUIL_DEFAULT_COORDINATES.latitude,
     longitude: outboundLeg ? Number(outboundLeg.longitude) : GUAYAQUIL_DEFAULT_COORDINATES.longitude,
   };
@@ -435,7 +438,7 @@ export function mapBackendOrderToDomain(
           const catGarment = catalogGarments.find((g) => g.id === it.garmentId);
           const catService = catalogServices.find((s) => s.id === it.serviceId);
           return {
-            id: it.garmentId,
+            id: it.id,
             garmentType:
               it.garment?.name || catGarment?.name || "Prenda de lavandería",
             quantity: it.quantity,
@@ -487,6 +490,8 @@ export function mapBackendOrderToDomain(
 
   return {
     id: code,
+    backendVersion: raw.version,
+    scheduling: "scheduling" in raw ? raw.scheduling : undefined,
     customerId: customerInfo?.id || ("customerId" in raw && raw.customerId) || "cust-1",
     customerName: customerInfo?.name || "Cliente Laundry",
     customerPhone: customerInfo?.phone || "0998765432",
@@ -505,8 +510,8 @@ export function mapBackendOrderToDomain(
       latitude: GUAYAQUIL_DEFAULT_COORDINATES.latitude,
       longitude: GUAYAQUIL_DEFAULT_COORDINATES.longitude,
     },
-    paymentMethod: "Billetera",
-    paymentStatus: raw.paymentStatus === "PAID" ? "PAGADO" : "PENDIENTE",
+    paymentMethod: "paymentMethodKind" in raw ? raw.paymentMethodKind === "TRANSFER" ? "Transferencia" : raw.paymentMethodKind === "CARD" ? "Tarjeta" : raw.paymentMethodKind === "WALLET" ? "Billetera" : "Por confirmar" : "Por confirmar",
+    paymentStatus: raw.paymentStatus === "PAID" ? "PAGADO" : raw.paymentStatus === "REFUNDED" ? "REEMBOLSADO" : "PENDIENTE",
     timeline,
     createdAt: raw.createdAt,
     fulfillmentPlan,
@@ -711,6 +716,10 @@ export const orderService = {
       { accessToken: token },
     );
   },
+  async listHandoffs(orderId: string): Promise<HandoffReceipt[]> {
+    const token = await resolveToken();
+    return apiClient.get<HandoffReceipt[]>(`/orders/${orderId}/handoffs`, { accessToken: token });
+  },
 
   async getOrderTracking(
     id: string,
@@ -787,12 +796,6 @@ export const orderService = {
         accessToken: token,
       });
     });
-  },
-
-  async fetchTransferProofImage(orderId: string, proofId: string): Promise<string> {
-    return fetchProtectedImage(
-      `${API_BASE_URL.replace(/\/+$/, "")}/orders/${encodeURIComponent(orderId)}/transfer-proofs/${encodeURIComponent(proofId)}/image`,
-    );
   },
 
   async listOrderTransferProofs(orderId: string): Promise<TransferProof[]> {

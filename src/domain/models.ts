@@ -232,6 +232,8 @@ export interface Order {
   id: string;
   /** UUID real de la solicitud en el backend (cuando fue sincronizada desde el servidor). */
   backendId?: string;
+  backendVersion?: number;
+  scheduling?: { timezone: string; cutoffMinutes?: number; requiresReschedule?: boolean; expiredLegs?: string[] };
   customerId: string;
   customerName: string;
   customerPhone: string;
@@ -377,6 +379,7 @@ export interface NotificationItem {
   body: string;
   category: string;
   timeAgo: string;
+  createdAt?: string;
   isRead: boolean;
   relatedOrderId?: string;
 }

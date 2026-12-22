@@ -1,5 +1,13 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
+import { isPublicPromotion } from "../src/features/promotions/model/publicPromotions";
+
+test("los cupones de canjes no pertenecen a las promociones, tampoco en caché antigua", () => {
+  assert.equal(isPublicPromotion({ code: "NAVIDAD2026" }), true);
+  assert.equal(isPublicPromotion({ code: "PERSONAL", isPersonal: true }), false);
+  assert.equal(isPublicPromotion({ code: "PERSONAL", customerId: "customer" }), false);
+  assert.equal(isPublicPromotion({ code: "CANJE-A7EA0F3B" }), false);
+});
 import {
   currentCustomer,
   initializeState,

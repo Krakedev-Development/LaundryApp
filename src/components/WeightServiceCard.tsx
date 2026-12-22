@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Body, Card, Icon, Title } from "./ui";
+import { contentColors, Body, Card, Icon, Title  } from "./ui";
 import { tactile } from "../design-system/interaction";
 import { round } from "../domain/models";
 import type { WeightRestriction, WeightTier } from "../domain/catalog";
@@ -25,7 +25,7 @@ export function WeightServiceCard({
   return (
     <Card style={styles.card}>
       <View style={styles.header}>
-        <Icon name="basket-outline" size={22} color="#1D4ED8" />
+        <Icon name="basket-outline" size={22} color={contentColors.primary} />
         <Title style={styles.title}>
           {selected
             ? `Servicio de Ropa por Peso: ${perPound(selected.pricePerPound)} / lb`
@@ -44,7 +44,7 @@ export function WeightServiceCard({
           testID="weight_restrictions"
         >
           <View style={styles.warningHeader}>
-            <Icon name="warning-outline" size={18} color="#B45309" />
+            <Icon name="warning-outline" size={18} color={contentColors.warning} />
             <Text style={styles.warningTitle}>
               Restricciones del servicio por peso:
             </Text>
@@ -110,36 +110,36 @@ export function WeightServiceCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#F8FBFF",
+    backgroundColor: contentColors.background,
     borderWidth: 1,
-    borderColor: "#BFDBFE",
+    borderColor: contentColors.infoSoft,
     borderRadius: 14,
     padding: 16,
     gap: 12,
   },
   header: { flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { flex: 1, fontSize: 16, lineHeight: 22, fontWeight: "700", color: "#1E3A8A" },
-  body: { fontSize: 13.5, lineHeight: 20, color: "#1D4ED8" },
+  title: { flex: 1, fontSize: 16, lineHeight: 22, fontWeight: "700", color: contentColors.dark },
+  body: { fontSize: 13.5, lineHeight: 20, color: contentColors.primary },
   warning: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: contentColors.surface,
     borderWidth: 1,
-    borderColor: "#FCD34D",
+    borderColor: contentColors.warning,
     borderRadius: 12,
     padding: 12,
     gap: 4,
   },
   warningHeader: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 2 },
-  warningTitle: { fontSize: 13, lineHeight: 18, fontWeight: "700", color: "#92400E" },
-  warningItem: { fontSize: 12.5, lineHeight: 18, color: "#7C2D12" },
-  question: { fontSize: 14, lineHeight: 20, fontWeight: "700", color: "#1E293B" },
+  warningTitle: { fontSize: 13, lineHeight: 18, fontWeight: "700", color: contentColors.warning },
+  warningItem: { fontSize: 12.5, lineHeight: 18, color: contentColors.warning },
+  question: { fontSize: 14, lineHeight: 20, fontWeight: "700", color: contentColors.text },
   tiers: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   tier: {
     flexGrow: 1,
     flexBasis: "30%",
     minHeight: 48,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    backgroundColor: "#FFFFFF",
+    borderColor: contentColors.border,
+    backgroundColor: contentColors.surface,
     borderRadius: 12,
     paddingVertical: 10,
     paddingHorizontal: 10,
@@ -147,8 +147,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 2,
   },
-  tierActive: { borderColor: "#143F73", backgroundColor: "#143F73" },
-  tierName: { fontSize: 13, lineHeight: 18, fontWeight: "700", color: "#1E293B", textAlign: "center" },
-  tierPrice: { fontSize: 12, lineHeight: 16, color: "#475569", textAlign: "center" },
-  tierNameActive: { color: "#FFFFFF" },
+  tierActive: { borderColor: contentColors.primary, backgroundColor: contentColors.primary },
+  tierName: { fontSize: 13, lineHeight: 18, fontWeight: "700", color: contentColors.text, textAlign: "center" },
+  tierPrice: { fontSize: 12, lineHeight: 16, color: contentColors.muted, textAlign: "center" },
+  tierNameActive: { color: contentColors.onPrimary },
 });

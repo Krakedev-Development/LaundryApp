@@ -1,5 +1,5 @@
 import { useIsFocused } from "@react-navigation/native";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useApp } from "../../../store/AppProvider";
 import { orderService } from "../../../services/orders/orderService";
 
@@ -10,16 +10,10 @@ export const ORDER_REFRESH_MS = 20_000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function useServerOrderRefresh(
-  backendId: string | undefined,
-  everyMs = ORDER_REFRESH_MS,
-  refreshOnMount = true,
-) {
+export function useServerOrderRefresh(backendId: string | undefined, everyMs = ORDER_REFRESH_MS) {
   const { execute } = useApp();
   const focused = useIsFocused();
   const executeRef = useRef(execute);
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
   executeRef.current = execute;
 
   useEffect(() => {
@@ -30,30 +24,17 @@ export function useServerOrderRefresh(
       orderService
         .getOrder(backendId)
         .then((raw) => {
-          if (
-            !active ||
-            !raw ||
-            typeof raw !== "object" ||
-            Array.isArray(raw) ||
-            !raw.id
-          )
-            return;
+          if (!active || !raw || typeof raw !== "object" || Array.isArray(raw) || !raw.id) return;
           executeRef.current((repo) => repo.syncOrdersFromApi([raw]));
-          setError("");
         })
         .catch(() => {
           // Sin conexión o sin sesión se mantiene lo último conocido.
-          if (active)
-            setError(
-              "No pudimos actualizar el historial. Se conserva la última consulta.",
-            );
         });
-    if (refreshOnMount || attempt > 0) void load();
+    void load();
     const timer = setInterval(() => void load(), everyMs);
     return () => {
       active = false;
       clearInterval(timer);
     };
-  }, [backendId, focused, everyMs, refreshOnMount, attempt]);
-  return { error, retry: () => setAttempt((value) => value + 1) };
+  }, [backendId, focused, everyMs]);
 }
