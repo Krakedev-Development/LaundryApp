@@ -55,8 +55,10 @@ export function Page({
   onBack,
   backgroundColor,
   contentContainerStyle,
+  header,
 }: {
   children: React.ReactNode;
+  header?: React.ReactNode;
   scroll?: boolean;
   footer?: React.ReactNode;
   scrollResetKey?: string | number;
@@ -113,7 +115,8 @@ export function Page({
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        {name !== "Login" && (
+        {header}
+        {header === undefined && name !== "Login" && (
           <View
             style={{
               backgroundColor: colors.surface,

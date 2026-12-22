@@ -1,9 +1,11 @@
+import { View } from "react-native";
+import { contentTheme } from "../../design-system/classic";
 import { SearchField, useSearch } from "../../components/presentation";
 import { OrderList } from "../../components/OrderList";
 import { useEffect, useState } from "react";
 import { orderService } from "../../services/orders/orderService";
 import { Page } from "../../components/Page";
-import { Button } from "../../components/ui";
+import { IconButton } from "../../components/ui";
 import { useApp } from "../../store/AppProvider";
 import { visibleOrders } from "../../domain/repository";
 import {
@@ -13,7 +15,6 @@ import {
   type Mode,
 } from "../../domain/models";
 import { useLaundryNavigation } from "../../navigation/useLaundryNavigation";
-import { ordersStyles } from "../../components/OrdersPresentation";
 import { OrdersHeader } from "../../widgets/client-orders/OrdersHeader";
 import { OrderModeFilter } from "../../features/orders/ui/OrderModeFilter";
 
@@ -55,21 +56,53 @@ export function ClientOrdersScreen() {
         .includes(query),
   );
   return (
-    <Page scroll={false}>
-      <OrdersHeader history={history} onHistoryChange={setHistory} />
-      <SearchField
-        value={search}
-        onChange={setSearch}
-        placeholder="Buscar solicitudes"
-      />
-      <Button
-        label={mode === "ALL" ? "Filtrar modalidad" : modeLabels[mode]}
-        icon="options-outline"
-        secondary
-        style={ordersStyles.filter}
-        textStyle={ordersStyles.filterText}
-        onPress={() => setFilters(true)}
-      />
+    <Page
+      scroll={false}
+      header={
+        <View
+          style={{
+            paddingHorizontal: contentTheme.spacing.screen,
+            paddingVertical: 8,
+            backgroundColor: contentTheme.colors.background,
+          }}
+        >
+          <OrdersHeader history={history} onHistoryChange={setHistory} />
+        </View>
+      }
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <SearchField
+            value={search}
+            onChange={setSearch}
+            placeholder="Buscar solicitudes"
+          />
+        </View>
+        <View
+          style={{
+            borderRadius: 12,
+            backgroundColor:
+              mode === "ALL"
+                ? contentTheme.colors.surface
+                : contentTheme.colors.soft,
+            borderWidth: 1,
+            borderColor:
+              mode === "ALL"
+                ? contentTheme.colors.divider
+                : contentTheme.colors.primary,
+          }}
+        >
+          <IconButton
+            label={
+              mode === "ALL"
+                ? "Filtrar modalidad"
+                : "Filtrar modalidad: " + modeLabels[mode]
+            }
+            icon="options-outline"
+            onPress={() => setFilters(true)}
+          />
+        </View>
+      </View>
       <OrderList
         orders={orders}
         appearance="orders"
