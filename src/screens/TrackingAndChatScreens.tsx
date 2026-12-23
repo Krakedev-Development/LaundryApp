@@ -830,17 +830,20 @@ export function TrackingScreen({ route }: ScreenProps<"ClientTracking">) {
   );
 }
 
+const CHAT_POLL_MS = 4000;
+
 export function ChatScreen({ route }: ScreenProps<"Chat">) {
   const { state } = useApp();
+  const focused = useIsFocused();
   const routeOrderId = route.params.orderId;
-  const o = visibleOrders(state).find(
-    (item) => item.id === routeOrderId || item.backendId === routeOrderId,
-  );
-  const apiOrderId = isUuid(routeOrderId)
-    ? routeOrderId
-    : isUuid(o?.backendId)
-      ? o.backendId
-      : null;
+  const o =
+    state.orders.find(
+      (item) => item.id === routeOrderId || item.backendId === routeOrderId,
+    ) ??
+    visibleOrders(state).find(
+      (item) => item.id === routeOrderId || item.backendId === routeOrderId,
+    );
+  const apiOrderId = chatService.resolveClientChatOrderId(routeOrderId, o);
 
   const [messages, setMessages] = useState<ServerChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -850,26 +853,30 @@ export function ChatScreen({ route }: ScreenProps<"Chat">) {
   const list = useRef<FlatList>(null);
   const reduced = useReducedMotion();
 
-  const isClosed = o?.status === "COMPLETED" || o?.status === "CANCELLED";
+  const isClosed = chatService.chatThreadClosed(o?.status);
 
-  const loadHistory = useCallback(async () => {
+  const loadHistory = useCallback(async (silent = false) => {
     if (!apiOrderId) {
       setLoading(false);
       return;
     }
-    setLoading(true);
-    setError(null);
+    if (!silent) {
+      setLoading(true);
+      setError(null);
+    }
     try {
       const rows = await chatService.listOrderMessages(apiOrderId);
       setMessages((prev) => chatService.mergeChatMessages(prev, rows));
     } catch (err) {
-      setError(
-        err instanceof Error && err.message
-          ? err.message
-          : "No se pudieron cargar los mensajes.",
-      );
+      if (!silent) {
+        setError(
+          err instanceof Error && err.message
+            ? err.message
+            : "No se pudieron cargar los mensajes.",
+        );
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [apiOrderId]);
 
@@ -887,7 +894,7 @@ export function ChatScreen({ route }: ScreenProps<"Chat">) {
       void loadHistory();
     };
     const onNewMessage = (raw: unknown) => {
-      const incoming = raw as ServerChatMessage | null;
+      const incoming = chatService.parseChatMessage(raw);
       if (!incoming || incoming.orderId !== apiOrderId) return;
       setMessages((prev) => chatService.mergeChatMessages(prev, [incoming]));
     };
@@ -900,6 +907,14 @@ export function ChatScreen({ route }: ScreenProps<"Chat">) {
       clientSocketService.unsubscribeOrder(apiOrderId);
     };
   }, [apiOrderId, loadHistory]);
+
+  useEffect(() => {
+    if (!apiOrderId || !focused || isClosed) return;
+    const timer = setInterval(() => {
+      void loadHistory(true);
+    }, CHAT_POLL_MS);
+    return () => clearInterval(timer);
+  }, [apiOrderId, focused, isClosed, loadHistory]);
 
   if (!apiOrderId) {
     return (
