@@ -17,14 +17,10 @@ import {
 import { mapColors } from "./routeMapShared";
 
 export interface PlaceSearchBarProps {
-  isTactical: boolean;
   onSelectPlace: (place: PlaceSearchResult) => void;
 }
 
-export function PlaceSearchBar({
-  isTactical,
-  onSelectPlace,
-}: PlaceSearchBarProps) {
+export function PlaceSearchBar({ onSelectPlace }: PlaceSearchBarProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PlaceSearchResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -87,34 +83,23 @@ export function PlaceSearchBar({
 
   return (
     <View style={styles.container}>
-      <View
-        style={[
-          styles.inputRow,
-          isTactical ? styles.inputDark : styles.inputLight,
-        ]}
-      >
+      <View style={[styles.inputRow, styles.inputLight]}>
         <Ionicons
           name="search-outline"
           size={16}
-          color={isTactical ? mapColors.tacticalLine : theme.colors.primary}
+          color={theme.colors.primary}
         />
         <TextInput
           value={query}
           onChangeText={runSearch}
           placeholder="Buscar calle, sector o lugar en Guayaquil..."
-          placeholderTextColor={isTactical ? mapColors.lightMuted : mapColors.tacticalMuted}
-          style={[
-            styles.input,
-            { color: isTactical ? mapColors.tacticalText : mapColors.lightText },
-          ]}
+          placeholderTextColor={mapColors.lightMuted}
+          style={[styles.input, { color: mapColors.lightText }]}
           returnKeyType="search"
           accessibilityLabel="Buscar dirección o sector en Guayaquil"
         />
         {searching ? (
-          <ActivityIndicator
-            size="small"
-            color={isTactical ? mapColors.tacticalLine : theme.colors.primary}
-          />
+          <ActivityIndicator size="small" color={theme.colors.primary} />
         ) : query.length > 0 ? (
           <Pressable
             onPress={handleClear}
@@ -125,19 +110,14 @@ export function PlaceSearchBar({
             <Ionicons
               name="close-circle"
               size={16}
-              color={isTactical ? mapColors.tacticalMuted : mapColors.lightMuted}
+              color={mapColors.lightMuted}
             />
           </Pressable>
         ) : null}
       </View>
 
       {open && results.length > 0 && (
-        <View
-          style={[
-            styles.dropdown,
-            isTactical ? styles.dropdownDark : styles.dropdownLight,
-          ]}
-        >
+        <View style={[styles.dropdown, styles.dropdownLight]}>
           {results.map((item, idx) => (
             <Pressable
               key={item.id}
@@ -146,27 +126,22 @@ export function PlaceSearchBar({
                 styles.resultItem,
                 idx < results.length - 1 && {
                   borderBottomWidth: 1,
-                  borderBottomColor: isTactical ? mapColors.tacticalBorder : mapColors.lightBg,
+                  borderBottomColor: mapColors.lightBg,
                 },
                 pressed && {
-                  backgroundColor: isTactical
-                    ? "rgba(56, 189, 248, 0.12)"
-                    : "rgba(37, 99, 235, 0.08)",
+                  backgroundColor: "rgba(37, 99, 235, 0.08)",
                 },
               ]}
             >
               <Ionicons
                 name="location-outline"
                 size={15}
-                color={isTactical ? mapColors.tacticalLine : theme.colors.primary}
+                color={theme.colors.primary}
               />
               <View style={styles.resultTextWrap}>
                 <Text
                   numberOfLines={1}
-                  style={[
-                    styles.resultLabel,
-                    { color: isTactical ? mapColors.tacticalText : mapColors.lightText },
-                  ]}
+                  style={[styles.resultLabel, { color: mapColors.lightText }]}
                 >
                   {item.label}
                 </Text>
@@ -174,7 +149,7 @@ export function PlaceSearchBar({
                   numberOfLines={1}
                   style={[
                     styles.resultSubtitle,
-                    { color: isTactical ? mapColors.tacticalMuted : mapColors.lightMuted },
+                    { color: mapColors.lightMuted },
                   ]}
                 >
                   {item.subtitle}
@@ -203,10 +178,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
   },
-  inputDark: {
-    backgroundColor: mapColors.lightText,
-    borderColor: mapColors.tacticalBorder,
-  },
   inputLight: {
     backgroundColor: mapColors.white,
     borderColor: mapColors.lightBg,
@@ -220,10 +191,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     overflow: "hidden",
-  },
-  dropdownDark: {
-    backgroundColor: mapColors.lightText,
-    borderColor: mapColors.tacticalBorder,
   },
   dropdownLight: {
     backgroundColor: mapColors.white,

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import { contentColors, Body, Button, Icon, ui, useAction  } from "./ui";
+import { contentColors, Body, Button, Icon, ui, useAction } from "./ui";
 import { BottomSheet } from "./overlay/OverlayPortal";
 import { pickPhoto } from "../services/media";
 
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     borderStyle: "solid",
     borderColor: contentColors.border,
     borderWidth: 1,
-    backgroundColor: contentColors.text,
+    backgroundColor: contentColors.soft,
   },
   imagePreview: {
     width: "100%",
@@ -190,13 +190,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "rgba(15, 23, 42, 0.75)",
+    backgroundColor: "rgba(255, 255, 255, 0.96)",
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 20,
   },
   retakeText: {
-    color: contentColors.onPrimary,
+    color: contentColors.primary,
     fontSize: 12,
     fontWeight: "bold",
   },

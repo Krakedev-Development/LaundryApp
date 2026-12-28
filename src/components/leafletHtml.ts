@@ -1,4 +1,3 @@
-import type { MapThemeMode } from "./routeMapShared";
 import type { LatLng } from "../services/maps/routingService";
 import { mapColors } from "./routeMapShared";
 
@@ -7,9 +6,6 @@ const LEAFLET_JS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
 const OSM_TILE_TEMPLATE = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
 const TILE_FILTER_CSS = `
-    body.tactical .leaflet-tile-pane {
-      filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%) saturate(85%);
-    }
     body.light .leaflet-tile-pane {
       filter: contrast(98%) saturate(92%) brightness(101%);
     }
@@ -18,18 +14,19 @@ const TILE_FILTER_CSS = `
 export function buildPinPickerLeafletHtml(
   initialLat: number,
   initialLng: number,
-  mode: MapThemeMode,
 ): string {
-  const bg = mode === "tactical" ? mapColors.tacticalBg : mapColors.lightBg;
+  const bg = mapColors.lightBg;
 
   return `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8" />
+  <meta name="color-scheme" content="light" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="stylesheet" href="${LEAFLET_CSS}" />
   <style>
     html, body, #map {
+      color-scheme: light;
       margin: 0;
       padding: 0;
       width: 100%;
@@ -42,7 +39,7 @@ export function buildPinPickerLeafletHtml(
     ${TILE_FILTER_CSS}
   </style>
 </head>
-<body class="${mode}">
+<body class="light">
   <div id="map"></div>
   <script src="${LEAFLET_JS}"></script>
   <script>
@@ -88,10 +85,6 @@ export function buildPinPickerLeafletHtml(
         map.setView([lat, lng], Math.max(map.getZoom(), 16), { animate: true });
       };
 
-      window.setTileMode = function (nextMode) {
-        document.body.className = nextMode;
-        document.body.style.background = nextMode === 'tactical' ? '${mapColors.tacticalBg}' : '${mapColors.lightBg}';
-      };
     })();
   </script>
 </body>
@@ -103,7 +96,6 @@ export interface RouteRadarHtmlParams {
   destination: LatLng & { addressFull: string };
   facility?: LatLng & { name?: string };
   routeCoordinates?: LatLng[];
-  mode: MapThemeMode;
   isSearching: boolean;
   driverLabel: string;
 }
@@ -125,14 +117,12 @@ export function buildRouteRadarLeafletHtml(
     destination,
     facility,
     routeCoordinates,
-    mode,
     isSearching,
     driverLabel,
   } = params;
 
-  const isTactical = mode === "tactical";
-  const bg = isTactical ? mapColors.tacticalBg : mapColors.lightBg;
-  const lineColor = isTactical ? mapColors.tacticalLine : mapColors.lightLine;
+  const bg = mapColors.lightBg;
+  const lineColor = mapColors.lightLine;
   const initialCoords =
     routeCoordinates && routeCoordinates.length >= 2
       ? routeCoordinates
@@ -155,10 +145,12 @@ export function buildRouteRadarLeafletHtml(
 <html>
 <head>
   <meta charset="utf-8" />
+  <meta name="color-scheme" content="light" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="stylesheet" href="${LEAFLET_CSS}" />
   <style>
     html, body, #map {
+      color-scheme: light;
       margin: 0;
       padding: 0;
       width: 100%;
@@ -184,9 +176,9 @@ export function buildRouteRadarLeafletHtml(
       font-size: 10px;
       font-weight: 700;
       white-space: nowrap;
-      border: 1px solid ${mapColors.tacticalBorder};
-      background: rgba(10, 31, 68, 0.9);
-      color: ${mapColors.tacticalText};
+      border: 1px solid ${mapColors.lightBorder};
+      background: rgba(255, 255, 255, 0.96);
+      color: ${mapColors.lightText};
       margin-bottom: 4px;
       box-shadow: 0 2px 6px rgba(0,0,0,0.35);
     }
@@ -209,7 +201,7 @@ export function buildRouteRadarLeafletHtml(
       width: 32px;
       height: 32px;
       border-radius: 50%;
-      background: ${isSearching ? mapColors.searching : mapColors.tacticalLine};
+      background: ${isSearching ? mapColors.searching : mapColors.lightLine};
       animation: radarPulse 1.8s infinite ease-out;
     }
     .radar-core {
@@ -258,15 +250,15 @@ export function buildRouteRadarLeafletHtml(
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      background: rgba(10, 31, 68, 0.88);
-      color: ${mapColors.lightBg};
-      border: 1px solid ${mapColors.tacticalBorder};
+      background: rgba(255, 255, 255, 0.96);
+      color: ${mapColors.lightText};
+      border: 1px solid ${mapColors.lightBorder};
     }
     .fac-core {
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      background: ${mapColors.tacticalBorder};
+      background: ${mapColors.lightLine};
       border: 2px solid ${mapColors.white};
       display: flex;
       align-items: center;
@@ -283,7 +275,7 @@ export function buildRouteRadarLeafletHtml(
     ${TILE_FILTER_CSS}
   </style>
 </head>
-<body class="${mode}">
+<body class="light">
   <div id="map"></div>
   <script src="${LEAFLET_JS}"></script>
   <script>
@@ -308,7 +300,7 @@ export function buildRouteRadarLeafletHtml(
 
       function driverIconHtml(searching, label) {
         var dotColor = searching ? '${mapColors.searching}' : '${mapColors.success}';
-        var haloColor = searching ? '${mapColors.searching}' : '${mapColors.tacticalLine}';
+        var haloColor = searching ? '${mapColors.searching}' : '${mapColors.lightLine}';
         var coreColor = searching ? '${mapColors.searchingDeep}' : '${mapColors.lightAccent}';
         var svg = searching
           ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>'
@@ -371,11 +363,6 @@ export function buildRouteRadarLeafletHtml(
         }
       };
 
-      window.setTileMode = function (nextMode) {
-        document.body.className = nextMode;
-        document.body.style.background = nextMode === 'tactical' ? '${mapColors.tacticalBg}' : '${mapColors.lightBg}';
-        routeLine.setStyle({ color: nextMode === 'tactical' ? '${mapColors.tacticalLine}' : '${mapColors.lightLine}' });
-      };
     })();
   </script>
 </body>
