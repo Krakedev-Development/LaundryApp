@@ -57,11 +57,15 @@ export function RequestDetailScreen({ route }: ScreenProps<"ClientOrderDetail">)
   const criticalIncident = incidents.items.find(item => item.status === "OPEN" || item.status === "IN_REVIEW");
   const chat = () => navigation.navigate("Chat", { orderId: data.serverId ?? order.id });
   const openLocation = (address: string) => void location.asyncRun(async () => { await Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`); });
+  const openPayment = () => {
+    setPanel("payment");
+    void data.refresh();
+  };
   const primaryPress = () => {
     if (priority === "code") setPanel("code");
     else if (priority === "upload") setPanel("upload");
     else if (priority === "track") navigation.navigate("ClientTracking", { orderId: order.id });
-    else setPanel("payment");
+    else openPayment();
   };
   const sendProof = () => void transaction.asyncRun(async () => {
     if (!data.serverId || !draft.uri || !draft.valid || !payment.canUpload || !data.ready) throw Error("Revisa el estado del pago y adjunta una imagen válida antes de continuar.");
@@ -85,7 +89,7 @@ export function RequestDetailScreen({ route }: ScreenProps<"ClientOrderDetail">)
   const footer = panel === "upload" ? <Button testID="submit-transfer-proof" label={transaction.busy ? "Enviando…" : "Enviar comprobante"} busy={transaction.busy} disabled={!draft.uri || !draft.valid || !payment.canUpload || !data.ready} onPress={sendProof} />
     : panel === "cancel" ? <><Button label="Confirmar cancelación" variant="danger" busy={transaction.busy} disabled={!reason || !canCancel(order)} onPress={cancel} /><Button label="Conservar solicitud" secondary onPress={closePanel} /></> : undefined;
   return <Page contentContainerStyle={{ gap: 14 }}>
-    {data.error ? <View accessibilityRole="alert" style={styles.notice}><Body>{data.error}</Body><Button label="Actualizar solicitud" secondary onPress={() => void data.refresh()} /></View> : null}
+    {data.error ? <View accessibilityRole={data.automaticRetry ? undefined : "alert"} accessibilityLiveRegion="polite" style={data.automaticRetry ? styles.paymentNotice : styles.notice}><Body>{data.error}</Body>{!data.automaticRetry ? <Button label="Actualizar solicitud" secondary onPress={() => void data.refresh()} /> : null}</View> : null}
     {location.feedback}
     <MotionSection><View style={styles.summary}>
       <Body muted>Pedido {order.id} · {modeLabels[order.fulfillmentPlan.mode]}</Body>
@@ -107,7 +111,7 @@ export function RequestDetailScreen({ route }: ScreenProps<"ClientOrderDetail">)
       <Button label="Ver incidencia" secondary onPress={() => setPanel("incident")} />
     </View> : null}
     <View style={styles.sections}>
-      <ListItem title="Pago" subtitle={paySummary} icon="wallet-outline" onPress={() => setPanel("payment")} />
+      <ListItem title="Pago" subtitle={paySummary} icon="wallet-outline" onPress={openPayment} />
       <ListItem title="Prendas y servicios" subtitle={order.items.length ? `${garmentCount(order)} prendas · ${order.items[0].serviceType}` : order.weightTierName || (order.pricingModel === "PER_WEIGHT" ? "Servicio por peso" : "Prendas por confirmar")} icon="shirt-outline" onPress={() => setPanel("service")} />
       <ListItem title="Agenda y direcciones" subtitle={order.fulfillmentPlan.mode === "HOME_STORE" ? "Recogida a domicilio y retiro en sede" : "Direcciones de recogida y entrega"} icon="calendar-outline" onPress={() => setPanel("agenda")} />
       <ListItem title="Historial" subtitle={order.timeline.at(-1)?.title || "Consulta los hitos del pedido"} icon="time-outline" onPress={() => setPanel("history")} />

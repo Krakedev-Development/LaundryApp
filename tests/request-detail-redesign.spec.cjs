@@ -6,6 +6,17 @@ const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 const day = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 const proof = status => ({ id: 'proof-1', orderId: ID, status, amount: '16.68', referenceNumber: 'REF-ORIGINAL', rejectionReason: status === 'REJECTED' ? 'Referencia ilegible' : null, mimeType: 'image/png', createdAt: new Date().toISOString() });
 
+test('un límite temporal se recupera automáticamente sin repetir pagos ni comprobantes', async ({ page }) => {
+  const state = await open(page, {}, 'orders', { failDetailReads: 1, detailFailureStatus: 429 });
+  await expect(page.getByText('Estamos actualizando tu solicitud.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Estamos actualizando tu solicitud.', { exact: false })).toHaveCount(0, { timeout: 12000 });
+  expect(state.detailReads).toBe(2);
+  expect(state.payments).toEqual([]);
+  expect(state.uploads).toEqual([]);
+  await page.getByText('Pago', { exact: true }).click();
+  await expect(page.getByRole('dialog').getByText('Importe pagado: $18.00')).toBeVisible();
+});
+
 async function open(page, changes = {}, via = 'orders', extras = {}) {
   await page.addInitScript(() => localStorage.setItem('laundry.auth.accessToken', 'request-detail-test'));
   const state = { detailReads: 0, failDetailReads: 0, detailFailureStatus: 503, abortDetail: false, uploads: [], payments: [], decisions: [], handoffs: 0, failUpload: false, failBilling: false, failIncidents: false, incidents: [], reschedules: [], order: {
@@ -22,7 +33,7 @@ async function open(page, changes = {}, via = 'orders', extras = {}) {
     ], ...changes,
   } };
   Object.assign(state, extras);
-  const send = (route, body, status = 200) => route.fulfill({ status, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(body) });
+  const send = (route, body, status = 200) => route.fulfill({ status, headers: { 'access-control-allow-origin': '*', ...(status === 429 ? { 'Retry-After': '2', 'access-control-expose-headers': 'Retry-After' } : {}) }, contentType: 'application/json', body: JSON.stringify(body) });
   await page.route(/\/api\/v1\/orders(\/[^?]*)?(\?.*)?$/, async route => {
     if (route.request().method() === 'OPTIONS') return route.fallback();
     const url = new URL(route.request().url()); const path = url.pathname;
@@ -93,7 +104,10 @@ test('desde Inicio conserva identidad y muestra estado, cita y cuatro secciones 
   for (const title of ['Pago', 'Prendas y servicios', 'Agenda y direcciones', 'Historial']) {
     await page.getByRole('button', { name: title, exact: true }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
-    if (title === 'Pago') await expect(page.getByRole('dialog').getByText('Desglose', { exact: true })).toBeVisible();
+    if (title === 'Pago') {
+      await expect(page.getByRole('dialog').getByText('Prendas y servicio', { exact: true })).toBeVisible();
+      await expect(page.getByRole('dialog').getByText('Desglose', { exact: true })).toHaveCount(0);
+    }
     await page.getByRole('button', { name: 'Cerrar panel', exact: true }).click();
   }
   await expect(page.getByText('Desglose', { exact: true })).toHaveCount(0);
@@ -124,6 +138,31 @@ test('un pedido eliminado muestra su ausencia y no se reintenta automáticamente
   await expect(page.getByText(/Esta solicitud ya no está disponible/)).toBeVisible();
   expect(state.detailReads).toBe(1);
   await expect(page.getByTestId('request-primary-action')).toHaveCount(0);
+});
+
+test('abrir Pago recupera la aprobación de la sede aunque la consulta inicial haya fallado', async ({ page }) => {
+  const state = await open(page, { status: 'PAYMENT_PENDING', paymentStatus: 'PENDING', amountDue: '16.68', amountPaid: '0', paymentMethodKind: 'TRANSFER' }, 'orders', { failDetailReads: 100 });
+  await expect(page.getByText(/El servidor no pudo actualizar la solicitud/)).toBeVisible();
+  state.failDetailReads = 0;
+  Object.assign(state.order, { status: 'CONFIRMED', paymentStatus: 'PAID', amountPaid: '16.68', amountDue: '0', total: '16.68', version: state.order.version + 1, transferProofs: [proof('APPROVED')] });
+  await page.getByRole('button', { name: 'Pago', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Transferencia aprobada', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Importe pagado: $16.68', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Actualizar pago', exact: true })).toHaveCount(0);
+  await expect(dialog.getByTestId('amount_due')).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Pagar con billetera', exact: true })).toHaveCount(0);
+  expect(state.payments).toHaveLength(0);
+});
+
+test('Pago muestra la causa de conexión si la consulta sigue fallando', async ({ page }) => {
+  await open(page, {}, 'orders', { failDetailReads: 100, abortDetail: true });
+  await expect(page.getByText(/No pudimos conectar con el servidor para actualizar/)).toBeVisible();
+  await page.getByRole('button', { name: 'Pago', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText(/No pudimos conectar con el servidor para actualizar/)).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Actualizar pago', exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Pagar con billetera', exact: true })).toHaveCount(0);
 });
 
 test('comprobante bajo demanda, vista previa, referencia conservada y bloqueo tras enviar', async ({ page }) => {
