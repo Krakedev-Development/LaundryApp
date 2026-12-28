@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Linking, StyleSheet, View } from "react-native";
+import { Linking, StyleSheet, Text, View } from "react-native";
 import { Page } from "../../../components/Page";
-import { Badge, Body, Button, Choice, Title, useAction } from "../../../components/ui";
+import { Badge, Body, Button, Choice, Icon, useAction } from "../../../components/ui";
 import { Accordion, ListItem, Timeline } from "../../../components/presentation";
 import { BottomSheet, ConfirmDialog, FullScreenOverlay } from "../../../components/overlay/OverlayPortal";
 import { ServerOrderBilling } from "../../../components/ServerOrderBilling";
@@ -84,35 +84,62 @@ export function RequestDetailScreen({ route }: ScreenProps<"ClientOrderDetail">)
   const PanelHost = panel === "cancel" ? ConfirmDialog : panel === "history" && order.timeline.length > 6 ? FullScreenOverlay : BottomSheet;
   const footer = panel === "upload" ? <Button testID="submit-transfer-proof" label={transaction.busy ? "Enviando…" : "Enviar comprobante"} busy={transaction.busy} disabled={!draft.uri || !draft.valid || !payment.canUpload || !data.ready} onPress={sendProof} />
     : panel === "cancel" ? <><Button label="Confirmar cancelación" variant="danger" busy={transaction.busy} disabled={!reason || !canCancel(order)} onPress={cancel} /><Button label="Conservar solicitud" secondary onPress={closePanel} /></> : undefined;
-  return <Page contentContainerStyle={{ gap: 14 }}>
+  return <Page
+    headerTitle={order.id}
+    headerOverline={modeLabels[order.fulfillmentPlan.mode]}
+    headerRight={
+      <View style={styles.headerStatusPill}>
+        <View style={styles.headerStatusDot} />
+        <Text style={styles.headerStatusText} numberOfLines={1}>
+          {operationalLabel(order)}
+        </Text>
+      </View>
+    }
+    contentContainerStyle={{ gap: 14 }}
+  >
     {data.error ? <View accessibilityRole="alert" style={styles.notice}><Body>{data.error}</Body><Button label="Actualizar solicitud" secondary onPress={() => void data.refresh()} /></View> : null}
     {location.feedback}
     <MotionSection><View style={styles.summary}>
-      <Body muted>Pedido {order.id} · {modeLabels[order.fulfillmentPlan.mode]}</Body>
-      <Title style={styles.status}>{operationalLabel(order)}</Title>
-      {leg ? <View style={styles.next}>
-        <Body style={styles.nextTitle}>{expired ? "Horario por reprogramar" : nextTitle}</Body>
-        <Body style={styles.appointment}>{expired ? "La sede debe coordinar una nueva franja." : `${calendarDate(leg.scheduledDate)}${leg.timeSlotText ? ` · ${leg.timeSlotText}` : ""}`}</Body>
-        <Body>{leg.method === "CUSTOMER" ? order.facilityName : leg.addressFull || "Dirección por confirmar"}</Body>
-        {leg.method === "CUSTOMER" && (raw?.facility?.address || leg.addressFull) ? <Button label="Ver ubicación de la sede" icon="location-outline" secondary onPress={() => openLocation(raw?.facility?.address || leg.addressFull)} /> : null}
-        {tracking?.assignedDriver?.name ? <Body muted>Chofer: {tracking.assignedDriver.name}{tracking.assignedDriver.vehicle ? ` · ${tracking.assignedDriver.vehicle}` : ""}{tracking.assignedDriver.plate ? ` · ${tracking.assignedDriver.plate}` : ""}</Body> : null}
-        {tracking?.isLiveTrackingActive && priority !== "track" ? <Button label="Ver seguimiento" secondary onPress={() => navigation.navigate("ClientTracking", { orderId: order.id })} /> : null}
-      </View> : <Body>{order.status === "CANCELLED" ? "La solicitud fue cancelada." : closingEvent?.description || "El servicio finalizó. Consulta el historial y las constancias."}</Body>}
-      {priority ? <Button testID="request-primary-action" label={primaryLabel} onPress={primaryPress} /> : null}
+      {leg ? <View style={styles.nextCard}>
+        <View style={styles.nextHeaderRow}>
+          <Text style={styles.nextOverline}>{expired ? "HORARIO POR REPROGRAMAR" : nextTitle.toUpperCase()}</Text>
+          <View style={styles.nextIconWrap}>
+            <Icon name={leg.method === "CUSTOMER" ? "business-outline" : "car-outline"} size={18} color="#8FCF6A" />
+          </View>
+        </View>
+        <Text style={styles.appointment}>{expired ? "La sede debe coordinar una nueva franja." : `${calendarDate(leg.scheduledDate)}${leg.timeSlotText ? ` · ${leg.timeSlotText}` : ""}`}</Text>
+        <Text style={styles.nextAddress}>{leg.method === "CUSTOMER" ? order.facilityName : leg.addressFull || "Dirección por confirmar"}</Text>
+        {leg.method === "CUSTOMER" && (raw?.facility?.address || leg.addressFull) ? <Button label="Ver ubicación de la sede" icon="location-outline" secondary style={styles.nextGhostBtn} textStyle={styles.nextGhostBtnText} onPress={() => openLocation(raw?.facility?.address || leg.addressFull)} /> : null}
+        {tracking?.assignedDriver?.name ? <Text style={styles.nextDriver}>Chofer: {tracking.assignedDriver.name}{tracking.assignedDriver.vehicle ? ` · ${tracking.assignedDriver.vehicle}` : ""}{tracking.assignedDriver.plate ? ` · ${tracking.assignedDriver.plate}` : ""}</Text> : null}
+        {tracking?.isLiveTrackingActive && priority !== "track" ? <Button label="Ver seguimiento" style={styles.nextPistachioBtn} textStyle={styles.nextPistachioBtnText} onPress={() => navigation.navigate("ClientTracking", { orderId: order.id })} /> : null}
+        {priority ? <Button testID="request-primary-action" label={primaryLabel} style={priority === "track" ? styles.nextPistachioBtn : styles.nextPrimaryBtn} textStyle={priority === "track" ? styles.nextPistachioBtnText : undefined} onPress={primaryPress} /> : null}
+      </View> : <View style={styles.closedCard}>
+        <Text style={styles.closedTitle}>{operationalLabel(order)}</Text>
+        <Body style={styles.closedBody}>{order.status === "CANCELLED" ? "La solicitud fue cancelada." : closingEvent?.description || "El servicio finalizó. Consulta el historial y las constancias."}</Body>
+        {priority ? <Button testID="request-primary-action" label={primaryLabel} onPress={primaryPress} /> : null}
+      </View>}
       {payment.pendingProof && !["CANCELLED", "COMPLETED", "CLOSED"].includes(order.status) ? <View style={styles.paymentNotice}><Badge>Comprobante en revisión</Badge><Body muted>La sede está verificando tu transferencia.</Body><Button label="Ver comprobante" secondary onPress={() => { setProofId(payment.pendingProof!.id); setPanel("proof"); }} /></View> : null}
     </View></MotionSection>
     {criticalIncident || incidents.error ? <View style={styles.notice}>
-      <Body style={styles.nextTitle}>{incidents.error ? "Incidencias por consultar" : "Novedad en tu pedido"}</Body>
+      <Body style={styles.noticeTitle}>{incidents.error ? "Incidencias por consultar" : "Novedad en tu pedido"}</Body>
       <Body>{incidents.error || "La sede registró una incidencia. Revisa la información y las opciones de ayuda."}</Body>
       <Button label="Ver incidencia" secondary onPress={() => setPanel("incident")} />
     </View> : null}
-    <View style={styles.sections}>
-      <ListItem title="Pago" subtitle={paySummary} icon="wallet-outline" onPress={() => setPanel("payment")} />
-      <ListItem title="Prendas y servicios" subtitle={order.items.length ? `${garmentCount(order)} prendas · ${order.items[0].serviceType}` : order.weightTierName || (order.pricingModel === "PER_WEIGHT" ? "Servicio por peso" : "Prendas por confirmar")} icon="shirt-outline" onPress={() => setPanel("service")} />
-      <ListItem title="Agenda y direcciones" subtitle={order.fulfillmentPlan.mode === "HOME_STORE" ? "Recogida a domicilio y retiro en sede" : "Direcciones de recogida y entrega"} icon="calendar-outline" onPress={() => setPanel("agenda")} />
-      <ListItem title="Historial" subtitle={order.timeline.at(-1)?.title || "Consulta los hitos del pedido"} icon="time-outline" onPress={() => setPanel("history")} />
+    <View style={styles.sectionsList}>
+      <View style={styles.sectionCard}>
+        <ListItem title="Pago" subtitle={paySummary} icon="wallet-outline" onPress={() => setPanel("payment")} />
+      </View>
+      <View style={styles.sectionCard}>
+        <ListItem title="Prendas y servicios" subtitle={order.items.length ? `${garmentCount(order)} prendas · ${order.items[0].serviceType}` : order.weightTierName || (order.pricingModel === "PER_WEIGHT" ? "Servicio por peso" : "Prendas por confirmar")} icon="shirt-outline" onPress={() => setPanel("service")} />
+      </View>
+      <View style={styles.sectionCard}>
+        <ListItem title="Agenda y direcciones" subtitle={order.fulfillmentPlan.mode === "HOME_STORE" ? "Recogida a domicilio y retiro en sede" : "Direcciones de recogida y entrega"} icon="calendar-outline" onPress={() => setPanel("agenda")} />
+      </View>
+      <View style={styles.sectionCard}>
+        <ListItem title="Historial" subtitle={order.timeline.at(-1)?.title || "Consulta los hitos del pedido"} icon="time-outline" onPress={() => setPanel("history")} />
+      </View>
     </View>
-    <View style={styles.sections}><Accordion title="Ayuda y opciones" appearance="list">
+    <View style={styles.sectionCard}><Accordion title="Ayuda y opciones" appearance="list">
       <Button label="Chatear con la sede" icon="chatbubble-outline" secondary onPress={chat} />
       {canReschedule(order) && data.ready ? <Button label="Reprogramar salida" icon="calendar-outline" secondary onPress={() => navigation.navigate("ClientSchedule", { orderId: order.id })} /> : null}
       {canCancel(order) ? <Button label="Cancelar pedido" icon="close-circle-outline" secondary onPress={() => setPanel("cancel")} /> : null}
@@ -136,12 +163,123 @@ export function RequestDetailScreen({ route }: ScreenProps<"ClientOrderDetail">)
 }
 
 const styles = StyleSheet.create({
+  headerStatusPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#133B70",
+    borderWidth: 1,
+    borderColor: "rgba(143,207,106,0.4)",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    maxWidth: 150,
+  },
+  headerStatusDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#8FCF6A" },
+  headerStatusText: {
+    fontFamily: theme.fonts.body,
+    fontSize: 11.5,
+    lineHeight: 15,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
   summary: { gap: 12 },
-  status: { fontSize: 27, lineHeight: 35, color: theme.colors.primary },
-  next: { padding: 14, gap: 8, backgroundColor: theme.colors.surface, borderRadius: theme.radius.lg, ...theme.shadow.subtle },
-  nextTitle: { fontWeight: "700", color: theme.colors.primary },
-  appointment: { fontSize: 16, lineHeight: 24, fontWeight: "600" },
-  sections: { borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface, overflow: "hidden" },
-  notice: { padding: 14, gap: 10, borderRadius: theme.radius.lg, backgroundColor: theme.colors.warningSoft },
-  paymentNotice: { gap: 8 },
+  nextCard: {
+    backgroundColor: "#0D3E7C",
+    borderRadius: 20,
+    padding: 18,
+    gap: 10,
+    ...theme.shadow.subtle,
+  },
+  nextHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
+  nextOverline: {
+    fontFamily: theme.fonts.mono,
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: "700",
+    letterSpacing: 0.9,
+    color: "#B9DEFF",
+  },
+  nextIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "rgba(255,255,255,0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  appointment: {
+    fontFamily: theme.fonts.display,
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: "700",
+    color: "#FFFFFF",
+    fontVariant: ["tabular-nums"],
+  },
+  nextAddress: { fontFamily: theme.fonts.body, fontSize: 13.5, lineHeight: 19, color: "#EAF6FF" },
+  nextDriver: { fontFamily: theme.fonts.body, fontSize: 12.5, lineHeight: 18, color: "#B9DEFF" },
+  nextPistachioBtn: {
+    backgroundColor: "#8FCF6A",
+    borderRadius: 14,
+    minHeight: 48,
+    marginTop: 4,
+  },
+  nextPistachioBtnText: {
+    fontFamily: theme.fonts.body,
+    fontSize: 14.5,
+    fontWeight: "700",
+    color: "#0A1F44",
+  },
+  nextPrimaryBtn: {
+    backgroundColor: "#1579E6",
+    borderRadius: 14,
+    minHeight: 48,
+    marginTop: 4,
+  },
+  nextGhostBtn: {
+    backgroundColor: "rgba(255,255,255,0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.22)",
+    borderRadius: 12,
+    minHeight: 42,
+  },
+  nextGhostBtnText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
+  closedCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    padding: 16,
+    gap: 10,
+    ...theme.shadow.subtle,
+  },
+  closedTitle: { fontFamily: theme.fonts.display, fontSize: 22, lineHeight: 28, fontWeight: "700", color: theme.colors.primary },
+  closedBody: { color: theme.colors.muted },
+  sectionsList: { gap: 10 },
+  sectionCard: {
+    borderRadius: 16,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    paddingHorizontal: 14,
+    overflow: "hidden",
+    ...theme.shadow.subtle,
+  },
+  notice: {
+    padding: 14,
+    gap: 10,
+    borderRadius: 16,
+    backgroundColor: theme.colors.warningSoft,
+    borderWidth: 1,
+    borderColor: "#F5D79B",
+  },
+  noticeTitle: { fontWeight: "700", color: theme.colors.warning },
+  paymentNotice: {
+    gap: 8,
+    padding: 14,
+    borderRadius: 16,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
 });
