@@ -118,8 +118,27 @@ test('comprobante bajo demanda, vista previa, referencia conservada y bloqueo tr
   expect(state.uploads.length).toBe(2); expect(state.uploads[1]).toContain('REF-123');
   await expect(page.getByRole('button', { name: 'Pagar con billetera', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Enviar comprobante', exact: true })).toHaveCount(0);
+  // Break blob URLs only in the viewer, after the gallery has selected the file.
+  await page.evaluate(() => { URL.createObjectURL = () => { throw Error('Cannot create URL for blob!'); }; });
   await page.getByRole('dialog').getByRole('button', { name: 'Ver comprobante', exact: true }).click();
   await expect(page.getByLabel('Comprobante de transferencia enviado')).toBeVisible();
+  await expect.poll(() => page.getByLabel('Comprobante de transferencia enviado').evaluate(el => el.querySelector('img')?.naturalWidth || 0)).toBeGreaterThan(0);
+});
+
+for (const failure of ['download', 'decode']) test(`comprobante: permite reintentar tras fallo de ${failure}`, async ({ page }) => {
+  await open(page, { paymentMethodKind: 'TRANSFER', transferProofs: [proof('PENDING_REVIEW')] });
+  let fail = true;
+  const headers = { 'access-control-allow-origin': '*' };
+  await page.route('**/transfer-proofs/*/image', route => {
+    expect(route.request().headers().authorization).toBe('Bearer request-detail-test');
+    return route.fulfill({ status: fail && failure === 'download' ? 503 : 200, headers, contentType: 'image/png', body: fail ? Buffer.from('invalid image') : PIXEL });
+  });
+  await page.getByRole('button', { name: 'Ver comprobante', exact: true }).first().click();
+  await expect(page.getByRole('button', { name: 'Reintentar imagen', exact: true })).toBeVisible();
+  fail = false;
+  await page.getByRole('button', { name: 'Reintentar imagen', exact: true }).click();
+  await expect.poll(() => page.getByLabel('Comprobante de transferencia enviado').evaluate(el => el.querySelector('img')?.naturalWidth || 0)).toBeGreaterThan(0);
+  await expect(page.getByRole('button', { name: 'Reintentar imagen', exact: true })).toHaveCount(0);
 });
 
 for (const [status, mode, label] of [

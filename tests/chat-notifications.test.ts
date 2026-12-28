@@ -5,6 +5,8 @@ import {
   chatRoleLabel,
   chatService,
   mergeChatMessages,
+  parseChatMessage,
+  resolveClientChatOrderId,
   type ServerChatMessage,
 } from "../src/services/chat/chatService";
 import {
@@ -67,6 +69,46 @@ test("chatService merges messages without duplicates and calls real REST endpoin
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("client chat accepts the driver message and resolves the backend UUID", () => {
+  const driverReply = parseChatMessage({
+    id: "m-driver",
+    orderId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    senderId: "u-driver",
+    senderName: "Carlos Chofer",
+    senderRole: "DRIVER",
+    text: "Voy en camino",
+    createdAt: "2026-12-23T12:05:00.000Z",
+    facilityId: "fac-1",
+  });
+  assert.ok(driverReply);
+  const merged = mergeChatMessages(
+    [
+      {
+        id: "m-client",
+        orderId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        senderId: "u-client",
+        senderName: "Ana",
+        senderRole: "CLIENT",
+        text: "Hola",
+        createdAt: "2026-12-23T12:00:00.000Z",
+      },
+    ],
+    [driverReply!],
+  );
+  assert.deepEqual(
+    merged.map((m) => m.senderRole),
+    ["CLIENT", "DRIVER"],
+  );
+  assert.equal(
+    resolveClientChatOrderId("ORD-0006", {
+      id: "ORD-0006",
+      backendId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    }),
+    "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  );
+  assert.equal(resolveClientChatOrderId("ORD-0006", { id: "ORD-0006" }), null);
 });
 
 test("notificationsService maps and syncs server notifications and device tokens", async () => {

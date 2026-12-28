@@ -24,12 +24,24 @@ class ClientSocketService {
   private suppressReconnect = false;
   private readonly listeners = new Map<string, Set<SocketListener>>();
   private readonly subscribedOrders = new Set<string>();
+  private connecting: Promise<void> | null = null;
 
   get connected(): boolean {
     return Boolean(this.socket?.connected && this.isAuthenticated);
   }
 
   async connect(retriedRefresh = false): Promise<void> {
+    if (this.connected) return;
+    // Dos pantallas pueden pedir la conexión a la vez. La segunda espera a la primera
+    // en lugar de cortar el socket y perder el aviso del chat.
+    if (this.connecting) return this.connecting;
+    this.connecting = this.openConnection(retriedRefresh).finally(() => {
+      this.connecting = null;
+    });
+    return this.connecting;
+  }
+
+  private async openConnection(retriedRefresh = false): Promise<void> {
     if (this.connected) return;
     this.clearReconnect();
     this.suppressReconnect = false;
