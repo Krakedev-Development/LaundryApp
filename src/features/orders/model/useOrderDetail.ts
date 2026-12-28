@@ -5,6 +5,7 @@ import { visibleOrders } from "../../../domain/repository";
 import { useApp } from "../../../store/AppProvider";
 import { isUuid, orderService, type BackendOrderDetails, type PriceAdjustment, type TransferProof } from "../../../services/orders/orderService";
 import { clientSocketService } from "../../../services/realtime/clientSocketService";
+import { OrderDetailDataError, OrderDetailSyncError, orderDetailErrorMessage, readOrderWithRetry } from "./orderDetailRead";
 
 export function useOrderDetail(orderId: string) {
   const { state, execute } = useApp();
@@ -27,17 +28,22 @@ export function useOrderDetail(orderId: string) {
     if (!serverId) return;
     const request = ++generation.current;
     try {
-      const [detail, prices] = await Promise.allSettled([orderService.getOrder(serverId), orderService.listAdjustments(serverId)]);
+      const [detail, prices] = await Promise.allSettled([
+        readOrderWithRetry(() => orderService.getOrder(serverId), () => request === generation.current),
+        orderService.listAdjustments(serverId),
+      ]);
       if (request !== generation.current) return;
-      if (detail.status !== "fulfilled" || !detail.value?.id || detail.value.id !== serverId) throw Error("Detalle no disponible");
+      if (detail.status === "rejected") throw detail.reason;
+      if (!detail.value?.id || detail.value.id !== serverId) throw new OrderDetailDataError();
       const snapshot = detail.value;
       if (snapshot.version < latestVersion.current) {
         setError("Hay cambios recientes. Actualiza la solicitud para consultar su estado actual.");
         setBillingError("Actualiza el pago antes de continuar.");
         return;
       }
+      try { executeRef.current(repo => repo.syncOrdersFromApi([snapshot])); }
+      catch { throw new OrderDetailSyncError(); }
       setRaw(previous => !previous || snapshot.version >= previous.version ? snapshot : previous);
-      executeRef.current(repo => repo.syncOrdersFromApi([snapshot]));
       setError("");
       let paymentFailure = prices.status !== "fulfilled" || !Array.isArray(prices.value);
       if (prices.status === "fulfilled" && Array.isArray(prices.value)) setAdjustments(prices.value);
@@ -48,9 +54,9 @@ export function useOrderDetail(orderId: string) {
         setProofs(evidence);
       } catch { paymentFailure = true; }
       if (request === generation.current) setBillingError(paymentFailure ? "No pudimos actualizar los ajustes o comprobantes. Actualiza el pago antes de continuar." : "");
-    } catch {
+    } catch (cause) {
       if (request === generation.current) {
-        setError("No pudimos actualizar el pedido. Mostramos la última información disponible.");
+        setError(orderDetailErrorMessage(cause));
         setBillingError("No pudimos consultar el estado del pago. Actualiza antes de intentar pagar.");
       }
     } finally { if (request === generation.current) setLoading(false); }
