@@ -61,29 +61,71 @@ export function ClientProfileScreen() {
   const navigation = useLaundryNavigation();
   const { state, execute } = useApp();
   const c = currentCustomer(state);
+  const addressCount = c.addresses.length;
+  const primaryAddress = c.addresses.find((a) => a.isPrimary) ?? c.addresses[0];
+  const addressSubtitle =
+    addressCount > 0
+      ? `${primaryAddress?.fullAddress || "Dirección guardada"} · ${addressCount} ${addressCount === 1 ? "dirección" : "direcciones"}`
+      : "Agrega tu dirección de recogida y entrega";
   return (
-    <Page>
-      <ProfileHero title={c.name} email={c.email}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Icon name="shield-checkmark-outline" size={18} />
-          <Badge>Identidad verificada</Badge>
-        </View>
-      </ProfileHero>
+    <Page
+      headerBottom={
+        <ProfileHero title={c.name} email={c.email}>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 5,
+              backgroundColor: "#8FCF6A",
+              borderRadius: 999,
+              paddingHorizontal: 10,
+              paddingVertical: 4,
+            }}
+          >
+            <Icon name="shield-checkmark-outline" size={14} color="#0A1F44" />
+            <Text
+              style={{
+                fontSize: 12,
+                lineHeight: 16,
+                fontWeight: "700",
+                color: "#0A1F44",
+              }}
+            >
+              Identidad verificada
+            </Text>
+          </View>
+        </ProfileHero>
+      }
+    >
       <ProfileStats
         items={[
-          { label: "Membresía", text: c.membershipTier || "Sin membresía" },
-          { label: "Puntos", text: c.loyaltyPoints },
+          {
+            label: "Membresía",
+            text: c.membershipTier || "Sin membresía",
+            actionLabel: "Explorar planes",
+            tone: "blue",
+            onPress: () => navigation.navigate("ClientBenefits"),
+          },
+          {
+            label: "Puntos",
+            text: `${c.loyaltyPoints} pts`,
+            actionLabel: "Canjear beneficios",
+            tone: "green",
+            onPress: () => navigation.navigate("ClientBenefits"),
+          },
         ]}
       />
       <ProfileSection title="Direcciones y facturación">
         <ProfileRow
           title="Direcciones guardadas"
+          subtitle={addressSubtitle}
           icon="location-outline"
-          tone="amber"
+          tone="blue"
           onPress={() => navigation.navigate("ClientAddresses")}
         />
         <ProfileRow
           title="Datos de facturación"
+          subtitle="RUC / Cédula para comprobantes"
           icon="receipt-outline"
           tone="green"
           last
@@ -94,13 +136,16 @@ export function ClientProfileScreen() {
         <ProfileRow
           title={`Billetera Laundry · ${money(c.walletBalance)}`}
           label="Billetera Laundry"
-          subtitle={money(c.walletBalance)}
+          subtitle={`Saldo disponible: ${money(c.walletBalance)}`}
           icon="wallet-outline"
+          tone="blue"
           onPress={() => navigation.navigate("ClientWallet")}
         />
         <ProfileRow
           title="Métodos de pago"
+          subtitle="Tarjetas y cuentas bancarias"
           icon="card-outline"
+          tone="green"
           last
           onPress={() => navigation.navigate("ClientPaymentMethods")}
         />
@@ -108,18 +153,21 @@ export function ClientProfileScreen() {
       <ProfileSection title="Preferencias y seguridad">
         <ProfileRow
           title="Notificaciones"
+          subtitle="Alertas de pedidos y promociones"
           icon="notifications-outline"
-          tone="red"
+          tone="blue"
           onPress={() => navigation.navigate("ClientNotifications")}
         />
         <ProfileRow
           title="Seguridad y contraseña"
+          subtitle="Actualiza tu clave de acceso"
           icon="lock-closed-outline"
           tone="gray"
           onPress={() => navigation.navigate("ClientSecurity")}
         />
         <ProfileRow
           title="Ayuda y soporte"
+          subtitle="Preguntas frecuentes y contacto"
           icon="help-circle-outline"
           tone="gray"
           last
@@ -200,7 +248,36 @@ export function BenefitsScreen() {
   }, []);
 
   return (
-    <Page>
+    <Page
+      headerTitle="Beneficios"
+      headerOverline="Club Laundry"
+      headerRight={
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 5,
+            backgroundColor: "#8FCF6A",
+            borderRadius: 999,
+            paddingHorizontal: 12,
+            paddingVertical: 6,
+          }}
+        >
+          <Icon name="star" size={13} color="#0A1F44" />
+          <Text
+            style={{
+              fontSize: 12,
+              lineHeight: 16,
+              fontWeight: "700",
+              color: "#0A1F44",
+              fontVariant: ["tabular-nums"],
+            }}
+          >
+            {c.loyaltyPoints} puntos
+          </Text>
+        </View>
+      }
+    >
       <SegmentedControl
         options={["Promociones", "Recompensas", "Membresía"].map((t) => ({
           value: t,
@@ -327,8 +404,9 @@ export function BenefitsScreen() {
                   </Body>
                 )}
                 {!!r.generatedPromoCode && (
-                  <>
-                    <Body>Cupón personal: {r.generatedPromoCode}</Body>
+                  <View style={benefitStyles.couponBox}>
+                    <Text style={benefitStyles.couponOverline}>Cupón personal</Text>
+                    <Text style={benefitStyles.couponCode} selectable>{r.generatedPromoCode}</Text>
                     {!!r.couponStatus && <Body muted>{
                       r.couponStatus === "USED" ? "Cupón utilizado en una solicitud" :
                       r.couponStatus === "EXPIRED" ? "Cupón vencido" :
@@ -344,7 +422,7 @@ export function BenefitsScreen() {
                         })
                       }
                     />}
-                  </>
+                  </View>
                 )}
                 {!!r.reviewReason && (
                   <Body muted>Motivo: {r.reviewReason}</Body>
@@ -373,11 +451,11 @@ export function BenefitsScreen() {
                 key={plan.id}
                 style={[
                   benefitStyles.planCard,
-                  { borderColor: tone.ink },
+                  { borderColor: tone.border },
                   isCurrent && benefitStyles.currentPlan,
                 ]}
               >
-                {isCurrent && (
+                {(isCurrent || tone.badge) && (
                   <View
                     style={[
                       benefitStyles.planBadge,
@@ -385,7 +463,7 @@ export function BenefitsScreen() {
                     ]}
                   >
                     <Icon
-                      name="checkmark-circle"
+                      name={isCurrent ? "checkmark-circle" : "sparkles-outline"}
                       size={14}
                       color={tone.ink}
                     />
@@ -395,7 +473,7 @@ export function BenefitsScreen() {
                         { color: tone.ink },
                       ]}
                     >
-                      Plan actual
+                      {isCurrent ? "Plan actual" : tone.badge}
                     </Text>
                   </View>
                 )}
