@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import { contentTheme as theme } from "../../design-system/classic";
-import { Card, Title } from "../ui";
+import { fonts } from "../../design-system/tokens";
+import { Title } from "../ui";
 
 export function ProfileSection({
   title,
@@ -13,28 +13,22 @@ export function ProfileSection({
   return (
     <View style={styles.section}>
       <Title style={styles.sectionTitle}>{title}</Title>
-      <Card style={styles.sectionCard}>{children}</Card>
+      <View style={styles.list}>{children}</View>
     </View>
   );
 }
+
 const styles = StyleSheet.create({
-  section: { gap: 8 },
+  section: { gap: 10 },
   sectionTitle: {
-    fontSize: 13,
-    lineHeight: 19,
+    fontFamily: fonts.body,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: "700",
-    color: theme.colors.muted,
+    color: "#434750",
     textTransform: "uppercase",
-    letterSpacing: 0.5,
+    letterSpacing: 0.6,
+    paddingHorizontal: 2,
   },
-  sectionCard: {
-    padding: 0,
-    gap: 0,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 1,
-  },
+  list: { gap: 10 },
 });
