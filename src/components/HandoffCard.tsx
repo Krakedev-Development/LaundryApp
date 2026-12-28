@@ -103,7 +103,7 @@ function HandoffCode({
 
       <Body style={styles.sheetDescription}>{handoff.description}</Body>
 
-      <View style={styles.tacticalFrame}>
+      <View style={styles.codeFrame}>
         <View style={[styles.corner, styles.cornerTL]} />
         <View style={[styles.corner, styles.cornerTR]} />
         <View style={[styles.corner, styles.cornerBL]} />
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     lineHeight: 20,
   },
-  tacticalFrame: {
+  codeFrame: {
     alignSelf: "center",
     padding: 18,
     backgroundColor: theme.colors.background,

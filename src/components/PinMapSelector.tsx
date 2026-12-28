@@ -7,17 +7,11 @@ import {
   Text,
   View,
 } from "react-native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { Ionicons } from "@expo/vector-icons";
 import { theme } from "../design-system/tokens";
 import { tactile } from "../design-system/interaction";
-import {
-  GUAYAQUIL_BASE,
-  GUAYAQUIL_SECTORS,
-  MAP_MODE_STORAGE_KEY,
-  type MapThemeMode,
-} from "./routeMapShared";
+import { GUAYAQUIL_BASE, GUAYAQUIL_SECTORS } from "./routeMapShared";
 import { buildPinPickerLeafletHtml } from "./leafletHtml";
 import { PlaceSearchBar } from "./PlaceSearchBar";
 import type { PlaceSearchResult } from "../services/maps/geocodingService";
@@ -34,7 +28,6 @@ export default function PinMapSelector({
   onChangeCoordinate,
   height = 280,
 }: PinMapSelectorProps) {
-  const [mode, setMode] = useState<MapThemeMode>("tactical");
   const [isDragging, setIsDragging] = useState(false);
   const webViewRef = useRef<WebView>(null);
   const pulseAnim = useRef(new Animated.Value(0)).current;
@@ -58,27 +51,9 @@ export default function PinMapSelector({
       buildPinPickerLeafletHtml(
         initialCoordsRef.current.latitude,
         initialCoordsRef.current.longitude,
-        "tactical",
       ),
     [],
   );
-
-  useEffect(() => {
-    let mounted = true;
-    void AsyncStorage.getItem(MAP_MODE_STORAGE_KEY)
-      .then((saved) => {
-        if (mounted && (saved === "tactical" || saved === "light")) {
-          setMode(saved);
-          webViewRef.current?.injectJavaScript(
-            `window.setTileMode && window.setTileMode("${saved}"); true;`,
-          );
-        }
-      })
-      .catch(() => {});
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   useEffect(() => {
     const loop = Animated.loop(
@@ -107,16 +82,6 @@ export default function PinMapSelector({
       bounciness: 6,
     }).start();
   }, [isDragging, liftAnim]);
-
-  const toggleMode = () => {
-    tactile("selection");
-    const next: MapThemeMode = mode === "tactical" ? "light" : "tactical";
-    setMode(next);
-    void AsyncStorage.setItem(MAP_MODE_STORAGE_KEY, next).catch(() => {});
-    webViewRef.current?.injectJavaScript(
-      `window.setTileMode && window.setTileMode("${next}"); true;`,
-    );
-  };
 
   const handleSelectCoordinate = (coord: {
     latitude: number;
@@ -175,8 +140,6 @@ export default function PinMapSelector({
     }
   };
 
-  const isTactical = mode === "tactical";
-
   const pulseScale = pulseAnim.interpolate({
     inputRange: [0, 1],
     outputRange: [1, 2.2],
@@ -188,36 +151,31 @@ export default function PinMapSelector({
 
   return (
     <View style={styles.wrapper}>
-      <PlaceSearchBar
-        isTactical={isTactical}
-        onSelectPlace={handlePlaceSelect}
-      />
+      <PlaceSearchBar onSelectPlace={handlePlaceSelect} />
 
       <View
         style={[
           styles.container,
           {
             height,
-            borderColor: isTactical ? mapColors.tacticalBorder : theme.colors.border,
-            backgroundColor: isTactical ? mapColors.tacticalBg : mapColors.lightBg,
+            borderColor: theme.colors.border,
+            backgroundColor: mapColors.lightBg,
           },
         ]}
       >
         <WebView
           ref={webViewRef}
           originWhitelist={["*"]}
-          source={{ html: initialHtml, baseUrl: "https://laundrycleanfresh.app" }}
+          source={{
+            html: initialHtml,
+            baseUrl: "https://laundrycleanfresh.app",
+          }}
           style={StyleSheet.absoluteFill}
           onMessage={handleWebViewMessage}
           javaScriptEnabled
           domStorageEnabled
           scrollEnabled={false}
           nestedScrollEnabled
-          onLoadEnd={() => {
-            webViewRef.current?.injectJavaScript(
-              `window.setTileMode && window.setTileMode("${mode}"); true;`,
-            );
-          }}
         />
 
         {/* Fixed Center Pin Overlay (Uber / Rappi style) */}
@@ -235,7 +193,7 @@ export default function PinMapSelector({
               style={[
                 styles.markerHalo,
                 {
-                  backgroundColor: isTactical ? mapColors.tacticalLine : mapColors.lightLine,
+                  backgroundColor: mapColors.lightLine,
                   opacity: pulseOpacity,
                   transform: [{ scale: pulseScale }],
                 },
@@ -245,7 +203,7 @@ export default function PinMapSelector({
               style={[
                 styles.markerPin,
                 {
-                  backgroundColor: isTactical ? mapColors.lightAccent : theme.colors.primary,
+                  backgroundColor: theme.colors.primary,
                 },
               ]}
             >
@@ -255,7 +213,7 @@ export default function PinMapSelector({
               style={[
                 styles.markerTip,
                 {
-                  borderTopColor: isTactical ? mapColors.lightAccent : theme.colors.primary,
+                  borderTopColor: theme.colors.primary,
                 },
               ]}
             />
@@ -270,76 +228,27 @@ export default function PinMapSelector({
 
         {/* Top Controls Overlay */}
         <View style={styles.topOverlay} pointerEvents="box-none">
-          <View
-            style={[
-              styles.coordBadge,
-              isTactical ? styles.overlayDark : styles.overlayLight,
-            ]}
-          >
-            <Ionicons
-              name="navigate"
-              size={13}
-              color={isTactical ? mapColors.tacticalLine : theme.colors.primary}
-            />
+          <View style={[styles.coordBadge, styles.overlayLight]}>
+            <Ionicons name="navigate" size={13} color={theme.colors.primary} />
             <Text
-              style={[
-                styles.coordBadgeText,
-                { color: isTactical ? mapColors.tacticalText : mapColors.lightText },
-              ]}
+              style={[styles.coordBadgeText, { color: mapColors.lightText }]}
             >
-              {validCoord.latitude.toFixed(4)}, {validCoord.longitude.toFixed(4)}
+              {validCoord.latitude.toFixed(4)},{" "}
+              {validCoord.longitude.toFixed(4)}
             </Text>
           </View>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              isTactical ? "Cambiar a modo claro" : "Cambiar a modo táctico"
-            }
-            onPress={toggleMode}
-            style={({ pressed }) => [
-              styles.modePill,
-              isTactical ? styles.overlayDark : styles.overlayLight,
-              {
-                opacity: pressed ? 0.85 : 1,
-                transform: [{ scale: pressed ? 0.96 : 1 }],
-              },
-            ]}
-          >
-            <Ionicons
-              name={isTactical ? "sunny-outline" : "moon-outline"}
-              size={14}
-              color={isTactical ? mapColors.searching : mapColors.lightText}
-            />
-            <Text
-              style={[
-                styles.modePillText,
-                { color: isTactical ? mapColors.tacticalText : mapColors.lightText },
-              ]}
-            >
-              {isTactical ? "Claro" : "Táctico"}
-            </Text>
-          </Pressable>
         </View>
 
         {/* Bottom Instruction Bar */}
         <View style={styles.bottomInstruction} pointerEvents="none">
-          <View
-            style={[
-              styles.instructionBadge,
-              isTactical ? styles.overlayDark : styles.overlayLight,
-            ]}
-          >
+          <View style={[styles.instructionBadge, styles.overlayLight]}>
             <Ionicons
               name="move-outline"
               size={12}
-              color={isTactical ? mapColors.tacticalMuted : mapColors.lightMuted}
+              color={mapColors.lightMuted}
             />
             <Text
-              style={[
-                styles.instructionText,
-                { color: isTactical ? mapColors.lightBg : mapColors.lightMuted },
-              ]}
+              style={[styles.instructionText, { color: mapColors.lightMuted }]}
             >
               {isDragging
                 ? "Suelta para fijar este punto..."
@@ -351,12 +260,7 @@ export default function PinMapSelector({
 
       {/* Guayaquil Fast Sector Quick Pickers */}
       <View style={styles.sectorBar}>
-        <Text
-          style={[
-            styles.sectorHeader,
-            { color: isTactical ? mapColors.tacticalMuted : theme.colors.muted },
-          ]}
-        >
+        <Text style={[styles.sectorHeader, { color: theme.colors.muted }]}>
           Sectores frecuentes en Guayaquil:
         </Text>
         <ScrollView
@@ -377,11 +281,7 @@ export default function PinMapSelector({
                 onPress={() => handleSectorSelect(sector)}
                 style={({ pressed }) => [
                   styles.sectorChip,
-                  isSelected
-                    ? styles.sectorChipActive
-                    : isTactical
-                      ? styles.sectorChipDark
-                      : styles.sectorChipLight,
+                  isSelected ? styles.sectorChipActive : styles.sectorChipLight,
                   {
                     opacity: pressed ? 0.85 : 1,
                     transform: [{ scale: pressed ? 0.96 : 1 }],
@@ -391,23 +291,13 @@ export default function PinMapSelector({
                 <Ionicons
                   name={isSelected ? "checkmark-circle" : "location-outline"}
                   size={12}
-                  color={
-                    isSelected
-                      ? mapColors.white
-                      : isTactical
-                        ? mapColors.tacticalLine
-                        : theme.colors.primary
-                  }
+                  color={isSelected ? mapColors.white : theme.colors.primary}
                 />
                 <Text
                   style={[
                     styles.sectorChipText,
                     {
-                      color: isSelected
-                        ? mapColors.white
-                        : isTactical
-                          ? mapColors.lightBg
-                          : mapColors.lightText,
+                      color: isSelected ? mapColors.white : mapColors.lightText,
                       fontWeight: isSelected ? "700" : "500",
                     },
                   ]}
@@ -443,7 +333,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 4,
     borderRadius: 5,
-    backgroundColor: mapColors.lightText,
+    backgroundColor: mapColors.white,
     marginTop: -10,
   },
   topOverlay: {
@@ -454,10 +344,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-  },
-  overlayDark: {
-    backgroundColor: "rgba(10, 31, 68, 0.85)",
-    borderColor: mapColors.tacticalBorder,
   },
   overlayLight: {
     backgroundColor: "rgba(255, 255, 255, 0.92)",
@@ -476,19 +362,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     letterSpacing: 0.3,
-  },
-  modePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  modePillText: {
-    fontSize: 11,
-    fontWeight: "600",
   },
   bottomInstruction: {
     position: "absolute",
@@ -575,12 +448,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primary,
     borderColor: theme.colors.primary,
   },
-  sectorChipDark: {
-    backgroundColor: mapColors.lightText,
-    borderColor: mapColors.tacticalBorder,
-  },
   sectorChipLight: {
-    backgroundColor: mapColors.tacticalText,
+    backgroundColor: mapColors.white,
     borderColor: mapColors.lightBg,
   },
   sectorChipText: {

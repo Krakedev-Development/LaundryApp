@@ -1,6 +1,7 @@
 import {
   createNavigationContainerRef,
   NavigationContainer,
+  DefaultTheme,
 } from "@react-navigation/native";
 import { useEffect } from "react";
 import { useApp } from "../store/AppProvider";
@@ -30,11 +31,7 @@ export function AppNavigation() {
   const session = state.session;
   const customer = findCustomer(state);
   const kycStatus = customer?.kycStatus ?? "NOT_SUBMITTED";
-  const flow = !session
-    ? "auth"
-    : kycStatus === "APPROVED"
-      ? "client"
-      : "kyc";
+  const flow = !session ? "auth" : kycStatus === "APPROVED" ? "client" : "kyc";
 
   useEffect(() => {
     if (!ready || flow !== "client") return;
@@ -87,6 +84,7 @@ export function AppNavigation() {
             : "KycUpload";
   return (
     <NavigationContainer
+      theme={DefaultTheme}
       ref={navigationRef}
       key={session?.id + "-" + flow + "-" + kycStatus}
     >

@@ -29,32 +29,6 @@ export const lightColors = {
   transparent: "transparent",
 };
 export type Palette = { [K in keyof typeof lightColors]: string };
-export const darkColors: Palette = {
-  ...brand,
-  primary: "#A7C9F2",
-  dark: "#D6E6F8",
-  background: "#101A28",
-  surface: "#182637",
-  soft: "#223448",
-  border: "#35485C",
-  divider: "#293C50",
-  text: "#EEF4FB",
-  muted: "#B2C1D2",
-  disabled: "#8A9BAE",
-  danger: "#FFABBA",
-  dangerSoft: "#452330",
-  success: "#8FD6B4",
-  successSoft: "#15392D",
-  warning: "#F0C585",
-  warningSoft: "#40341D",
-  info: "#B0D5F3",
-  infoSoft: "#20364B",
-  overlay: "#020912B3",
-  onPrimary: "#10243D",
-  skeleton: "#2B3D51",
-  focus: "#A7C9F2",
-  transparent: "transparent",
-};
 export const spacing = {
   xxs: 4,
   xs: 8,
@@ -118,4 +92,3 @@ export const theme = {
   shadow,
   zIndex,
 };
-export const darkTheme = { ...theme, colors: darkColors };

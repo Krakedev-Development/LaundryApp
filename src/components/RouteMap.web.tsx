@@ -8,18 +8,12 @@ import {
   Text,
   View,
 } from "react-native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import Svg, { Circle, Line, Polyline as SvgPolyline } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { theme } from "../design-system/tokens";
 import { tactile } from "../design-system/interaction";
 import { useReducedMotion } from "../design-system/MotionProvider";
-import {
-  MAP_MODE_STORAGE_KEY,
-  OSM_TILE_URLS,
-  normalizeGuayaquilCoords,
-  type MapThemeMode,
-} from "./routeMapShared";
+import { OSM_TILE_URLS, normalizeGuayaquilCoords } from "./routeMapShared";
 import { buildRouteMapboxHtml } from "./mapboxRouteHtml";
 import { MAPBOX_ACCESS_TOKEN, USE_MAPBOX } from "../config/mapbox";
 import type { RouteMapProps } from "./RouteMap";
@@ -34,7 +28,6 @@ interface MapboxFrameWindow extends Window {
     bearing: number | null,
   ) => void;
   updateRoutePolyline?: (latLngs: Array<[number, number]>) => void;
-  setTileMode?: (nextMode: MapThemeMode) => void;
   recenterMap?: () => void;
 }
 
@@ -63,7 +56,6 @@ export default function RouteMap({
   routeCoordinates,
   height = theme.layout.map,
 }: RouteMapProps) {
-  const [mode, setMode] = useState<MapThemeMode>("light");
   const [layout, setLayout] = useState({ width: 420, height });
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const dragStart = useRef<{ x: number; y: number } | null>(null);
@@ -72,7 +64,7 @@ export default function RouteMap({
   const reduced = useReducedMotion();
 
   const normalized = normalizeGuayaquilCoords(origin, destination);
-  const isTactical = mode === "tactical";
+
   const driverLabel = isSearching
     ? "Buscando..."
     : driverInfo?.plate
@@ -90,28 +82,11 @@ export default function RouteMap({
       },
       facility,
       routeCoordinates,
-      mode: "light",
       isSearching,
       driverLabel,
       driverBearing,
     });
     // Construir el HTML una sola vez al montar; las actualizaciones en vivo viajan por contentWindow.
-  }, []);
-
-  useEffect(() => {
-    let mounted = true;
-    void AsyncStorage.getItem(MAP_MODE_STORAGE_KEY)
-      .then((saved) => {
-        if (mounted && (saved === "tactical" || saved === "light")) {
-          setMode(saved);
-          const win = iframeRef.current?.contentWindow as MapboxFrameWindow | null;
-          win?.setTileMode?.(saved);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      mounted = false;
-    };
   }, []);
 
   useEffect(() => {
@@ -179,15 +154,6 @@ export default function RouteMap({
     return () => loop.stop();
   }, [pulseAnim, reduced]);
 
-  const toggleMode = () => {
-    tactile("selection");
-    const next: MapThemeMode = mode === "tactical" ? "light" : "tactical";
-    setMode(next);
-    void AsyncStorage.setItem(MAP_MODE_STORAGE_KEY, next).catch(() => {});
-    const win = iframeRef.current?.contentWindow as MapboxFrameWindow | null;
-    win?.setTileMode?.(next);
-  };
-
   const recenter = () => {
     tactile("selection");
     if (USE_MAPBOX) {
@@ -206,8 +172,8 @@ export default function RouteMap({
           styles.container,
           {
             height,
-            backgroundColor: isTactical ? mapColors.tacticalBg : mapColors.lightBg,
-            borderColor: isTactical ? mapColors.tacticalBorder : theme.colors.border,
+            backgroundColor: mapColors.lightBg,
+            borderColor: theme.colors.border,
           },
         ]}
       >
@@ -225,22 +191,14 @@ export default function RouteMap({
 
         {/* Top Controls Overlay */}
         <View style={styles.topOverlay} pointerEvents="box-none">
-          <View
-            style={[
-              styles.cityBadge,
-              isTactical ? styles.overlayDark : styles.overlayLight,
-            ]}
-          >
+          <View style={[styles.cityBadge, styles.overlayLight]}>
             <Ionicons
               name="compass-outline"
               size={14}
-              color={isTactical ? mapColors.tacticalLine : theme.colors.primary}
+              color={theme.colors.primary}
             />
             <Text
-              style={[
-                styles.cityBadgeText,
-                { color: isTactical ? mapColors.tacticalText : mapColors.lightText },
-              ]}
+              style={[styles.cityBadgeText, { color: mapColors.lightText }]}
             >
               En vivo
             </Text>
@@ -253,44 +211,11 @@ export default function RouteMap({
               onPress={recenter}
               style={({ pressed }) => [
                 styles.recenterBtn,
-                isTactical ? styles.overlayDark : styles.overlayLight,
+                styles.overlayLight,
                 { opacity: pressed ? 0.8 : 1 },
               ]}
             >
-              <Ionicons
-                name="locate"
-                size={14}
-                color={isTactical ? mapColors.tacticalLine : theme.colors.primary}
-              />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                isTactical ? "Cambiar a modo claro" : "Cambiar a modo táctico"
-              }
-              onPress={toggleMode}
-              style={({ pressed }) => [
-                styles.modePill,
-                isTactical ? styles.overlayDark : styles.overlayLight,
-                {
-                  opacity: pressed ? 0.85 : 1,
-                  transform: [{ scale: pressed ? 0.96 : 1 }],
-                },
-              ]}
-            >
-              <Ionicons
-                name={isTactical ? "moon" : "sunny"}
-                size={14}
-                color={isTactical ? mapColors.tacticalLine : mapColors.searchingDeep}
-              />
-              <Text
-                style={[
-                  styles.modePillText,
-                  { color: isTactical ? mapColors.tacticalText : mapColors.lightText },
-                ]}
-              >
-                {isTactical ? "Modo Táctico" : "Modo Claro"}
-              </Text>
+              <Ionicons name="locate" size={14} color={theme.colors.primary} />
             </Pressable>
           </View>
         </View>
@@ -298,8 +223,10 @@ export default function RouteMap({
     );
   }
 
-  const centerLat = (normalized.origin.latitude + normalized.destination.latitude) / 2;
-  const centerLng = (normalized.origin.longitude + normalized.destination.longitude) / 2;
+  const centerLat =
+    (normalized.origin.latitude + normalized.destination.latitude) / 2;
+  const centerLng =
+    (normalized.origin.longitude + normalized.destination.longitude) / 2;
   const centerTileX = lngToTileX(centerLng, ZOOM);
   const centerTileY = latToTileY(centerLat, ZOOM);
   const baseTileX = Math.floor(centerTileX);
@@ -335,15 +262,13 @@ export default function RouteMap({
     for (let dy = -2; dy <= 2; dy++) {
       const tx = baseTileX + dx;
       const ty = baseTileY + dy;
-      const url = OSM_TILE_URLS[mode]
+      const url = OSM_TILE_URLS.light
         .replace("{z}", String(ZOOM))
         .replace("{x}", String(tx))
         .replace("{y}", String(ty));
-      const left =
-        layout.width / 2 - centerOffsetX + dx * TILE_SIZE + pan.x;
-      const top =
-        layout.height / 2 - centerOffsetY + dy * TILE_SIZE + pan.y;
-      tiles.push({ key: `${mode}-${tx}-${ty}`, url, left, top });
+      const left = layout.width / 2 - centerOffsetX + dx * TILE_SIZE + pan.x;
+      const top = layout.height / 2 - centerOffsetY + dy * TILE_SIZE + pan.y;
+      tiles.push({ key: `tile-${tx}-${ty}`, url, left, top });
     }
   }
 
@@ -358,7 +283,7 @@ export default function RouteMap({
 
   return (
     <View
-      accessibilityLabel={`Mapa táctico de ruta a ${destination.addressFull} en Guayaquil`}
+      accessibilityLabel={`Mapa de ruta a ${destination.addressFull} en Guayaquil`}
       onLayout={(e) => {
         const { width, height: h } = e.nativeEvent.layout;
         if (width > 0 && h > 0) setLayout({ width, height: h });
@@ -390,8 +315,8 @@ export default function RouteMap({
         styles.container,
         {
           height,
-          backgroundColor: isTactical ? mapColors.tacticalBg : mapColors.lightBg,
-          borderColor: isTactical ? mapColors.tacticalBorder : theme.colors.border,
+          backgroundColor: mapColors.lightBg,
+          borderColor: theme.colors.border,
         },
       ]}
     >
@@ -423,7 +348,7 @@ export default function RouteMap({
             <SvgPolyline
               points={polyPointsString}
               fill="none"
-              stroke={isTactical ? "rgba(56, 189, 248, 0.25)" : "rgba(13, 62, 124, 0.2)"}
+              stroke={"rgba(13, 62, 124, 0.2)"}
               strokeWidth={9}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -431,7 +356,7 @@ export default function RouteMap({
             <SvgPolyline
               points={polyPointsString}
               fill="none"
-              stroke={isTactical ? mapColors.tacticalLine : theme.colors.primary}
+              stroke={theme.colors.primary}
               strokeWidth={3.5}
               strokeDasharray="8 6"
               strokeLinecap="round"
@@ -445,7 +370,7 @@ export default function RouteMap({
               y1={driverPt.y}
               x2={destPt.x}
               y2={destPt.y}
-              stroke={isTactical ? "rgba(56, 189, 248, 0.25)" : "rgba(13, 62, 124, 0.2)"}
+              stroke={"rgba(13, 62, 124, 0.2)"}
               strokeWidth={9}
               strokeLinecap="round"
             />
@@ -454,7 +379,7 @@ export default function RouteMap({
               y1={driverPt.y}
               x2={destPt.x}
               y2={destPt.y}
-              stroke={isTactical ? mapColors.tacticalLine : theme.colors.primary}
+              stroke={theme.colors.primary}
               strokeWidth={3.5}
               strokeDasharray="8 6"
               strokeLinecap="round"
@@ -485,18 +410,10 @@ export default function RouteMap({
         <View style={styles.destCore}>
           <Ionicons name="location" size={14} color={mapColors.lightText} />
         </View>
-        <View
-          style={[
-            styles.destLabelBox,
-            isTactical ? styles.badgeDark : styles.badgeLight,
-          ]}
-        >
+        <View style={[styles.destLabelBox, styles.badgeLight]}>
           <Text
             numberOfLines={1}
-            style={[
-              styles.destLabelText,
-              { color: isTactical ? mapColors.lightBg : mapColors.lightText },
-            ]}
+            style={[styles.destLabelText, { color: mapColors.lightText }]}
           >
             Destino · {destination.addressFull}
           </Text>
@@ -518,23 +435,15 @@ export default function RouteMap({
           <View
             style={[
               styles.facilityCore,
-              { backgroundColor: isTactical ? mapColors.tacticalBorder : mapColors.lightMuted },
+              { backgroundColor: mapColors.lightMuted },
             ]}
           >
             <Ionicons name="business" size={13} color={mapColors.white} />
           </View>
-          <View
-            style={[
-              styles.facilityLabelBox,
-              isTactical ? styles.badgeDark : styles.badgeLight,
-            ]}
-          >
+          <View style={[styles.facilityLabelBox, styles.badgeLight]}>
             <Text
               numberOfLines={1}
-              style={[
-                styles.facilityLabelText,
-                { color: isTactical ? mapColors.lightBg : mapColors.lightText },
-              ]}
+              style={[styles.facilityLabelText, { color: mapColors.lightText }]}
             >
               {facility?.name ?? "Sede Central"}
             </Text>
@@ -542,7 +451,7 @@ export default function RouteMap({
         </View>
       )}
 
-      {/* Driver Tactical Radar Marker */}
+      {/* Indicador de ubicación del chofer */}
       <View
         pointerEvents="none"
         style={[
@@ -553,12 +462,7 @@ export default function RouteMap({
           },
         ]}
       >
-        <View
-          style={[
-            styles.statusBadge,
-            isTactical ? styles.badgeDark : styles.badgeLight,
-          ]}
-        >
+        <View style={[styles.statusBadge, styles.badgeLight]}>
           <View
             style={[
               styles.liveDot,
@@ -566,10 +470,7 @@ export default function RouteMap({
             ]}
           />
           <Text
-            style={[
-              styles.statusBadgeText,
-              { color: isTactical ? mapColors.tacticalText : mapColors.lightText },
-            ]}
+            style={[styles.statusBadgeText, { color: mapColors.lightText }]}
           >
             {isSearching
               ? "Buscando..."
@@ -585,9 +486,7 @@ export default function RouteMap({
               {
                 backgroundColor: isSearching
                   ? mapColors.searching
-                  : isTactical
-                    ? mapColors.tacticalLine
-                    : mapColors.lightLine,
+                  : mapColors.lightLine,
                 opacity: pulseOpacity,
                 transform: [{ scale: pulseScale }],
               },
@@ -599,9 +498,7 @@ export default function RouteMap({
               {
                 backgroundColor: isSearching
                   ? mapColors.searchingDeep
-                  : isTactical
-                    ? mapColors.lightAccent
-                    : theme.colors.primary,
+                  : theme.colors.primary,
               },
             ]}
           >
@@ -616,23 +513,13 @@ export default function RouteMap({
 
       {/* Top Controls Overlay */}
       <View style={styles.topOverlay} pointerEvents="box-none">
-        <View
-          style={[
-            styles.cityBadge,
-            isTactical ? styles.overlayDark : styles.overlayLight,
-          ]}
-        >
+        <View style={[styles.cityBadge, styles.overlayLight]}>
           <Ionicons
             name="compass-outline"
             size={14}
-            color={isTactical ? mapColors.tacticalLine : theme.colors.primary}
+            color={theme.colors.primary}
           />
-          <Text
-            style={[
-              styles.cityBadgeText,
-              { color: isTactical ? mapColors.tacticalText : mapColors.lightText },
-            ]}
-          >
+          <Text style={[styles.cityBadgeText, { color: mapColors.lightText }]}>
             Guayaquil, EC
           </Text>
         </View>
@@ -648,64 +535,23 @@ export default function RouteMap({
               }}
               style={({ pressed }) => [
                 styles.recenterBtn,
-                isTactical ? styles.overlayDark : styles.overlayLight,
+                styles.overlayLight,
                 { opacity: pressed ? 0.8 : 1 },
               ]}
             >
-              <Ionicons
-                name="locate"
-                size={14}
-                color={isTactical ? mapColors.tacticalLine : theme.colors.primary}
-              />
+              <Ionicons name="locate" size={14} color={theme.colors.primary} />
             </Pressable>
           ) : null}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              isTactical ? "Cambiar a modo claro" : "Cambiar a modo táctico"
-            }
-            onPress={toggleMode}
-            style={({ pressed }) => [
-              styles.modePill,
-              isTactical ? styles.overlayDark : styles.overlayLight,
-              {
-                opacity: pressed ? 0.85 : 1,
-                transform: [{ scale: pressed ? 0.96 : 1 }],
-              },
-            ]}
-          >
-            <Ionicons
-              name={isTactical ? "moon" : "sunny"}
-              size={14}
-              color={isTactical ? mapColors.tacticalLine : mapColors.searchingDeep}
-            />
-            <Text
-              style={[
-                styles.modePillText,
-                { color: isTactical ? mapColors.tacticalText : mapColors.lightText },
-              ]}
-            >
-              {isTactical ? "Modo Táctico" : "Modo Claro"}
-            </Text>
-          </Pressable>
         </View>
       </View>
 
       {/* Attribution Footer */}
       <View
         pointerEvents="none"
-        style={[
-          styles.attribution,
-          isTactical ? styles.overlayDark : styles.overlayLight,
-        ]}
+        style={[styles.attribution, styles.overlayLight]}
       >
-        <Text
-          style={[
-            styles.attributionText,
-            { color: isTactical ? mapColors.tacticalMuted : mapColors.lightMuted },
-          ]}
-        >
-          OSM · CartoDB {isTactical ? "Dark Matter" : "Positron"}
+        <Text style={[styles.attributionText, { color: mapColors.lightMuted }]}>
+          © OpenStreetMap contributors
         </Text>
       </View>
     </View>
@@ -735,10 +581,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
   },
-  overlayDark: {
-    backgroundColor: "rgba(10, 31, 68, 0.88)",
-    borderColor: "rgba(56, 189, 248, 0.35)",
-  },
   overlayLight: {
     backgroundColor: "rgba(255, 255, 255, 0.92)",
     borderColor: "rgba(13, 62, 124, 0.2)",
@@ -766,31 +608,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  modePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: theme.radius.pill,
-    borderWidth: 1,
-    minHeight: 34,
-  },
-  modePillText: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: "700",
-  },
   markerAnchor: {
     position: "absolute",
     alignItems: "center",
     justifyContent: "center",
     transform: [{ translateX: -75 }, { translateY: -28 }],
     width: 150,
-  },
-  badgeDark: {
-    backgroundColor: "rgba(10, 31, 68, 0.92)",
-    borderColor: "rgba(56, 189, 248, 0.45)",
   },
   badgeLight: {
     backgroundColor: "rgba(255, 255, 255, 0.95)",

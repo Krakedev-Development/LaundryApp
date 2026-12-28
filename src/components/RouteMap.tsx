@@ -1,17 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useEffect, useMemo, useRef } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 import { Ionicons } from "@expo/vector-icons";
 import { theme } from "../design-system/tokens";
-import { tactile } from "../design-system/interaction";
 import type { Leg } from "../domain/models";
-import {
-  GUAYAQUIL_BASE,
-  MAP_MODE_STORAGE_KEY,
-  normalizeGuayaquilCoords,
-  type MapThemeMode,
-} from "./routeMapShared";
+import { GUAYAQUIL_BASE, normalizeGuayaquilCoords } from "./routeMapShared";
 import { buildRouteRadarLeafletHtml } from "./leafletHtml";
 import { buildRouteMapboxHtml } from "./mapboxRouteHtml";
 import { MAPBOX_ACCESS_TOKEN, USE_MAPBOX } from "../config/mapbox";
@@ -19,10 +12,8 @@ import { mapColors } from "./routeMapShared";
 
 export {
   GUAYAQUIL_BASE,
-  MAP_MODE_STORAGE_KEY,
   OSM_TILE_URLS,
   normalizeGuayaquilCoords,
-  type MapThemeMode,
 } from "./routeMapShared";
 
 export interface RouteMapProps {
@@ -51,7 +42,6 @@ export default function RouteMap({
   routeCoordinates,
   height = theme.layout.map,
 }: RouteMapProps) {
-  const [mode, setMode] = useState<MapThemeMode>("light");
   const webViewRef = useRef<WebView>(null);
 
   const normalized = normalizeGuayaquilCoords(origin, destination);
@@ -73,7 +63,6 @@ export default function RouteMap({
             },
             facility,
             routeCoordinates,
-            mode: "light",
             isSearching,
             driverLabel,
             driverBearing,
@@ -86,30 +75,12 @@ export default function RouteMap({
             },
             facility,
             routeCoordinates,
-            mode: "light",
             isSearching,
             driverLabel,
           }),
     // Only build initial HTML once on mount; live updates use injectJavaScript.
     [],
   );
-
-  useEffect(() => {
-    let mounted = true;
-    void AsyncStorage.getItem(MAP_MODE_STORAGE_KEY)
-      .then((saved) => {
-        if (mounted && (saved === "tactical" || saved === "light")) {
-          setMode(saved);
-          webViewRef.current?.injectJavaScript(
-            `window.setTileMode && window.setTileMode("${saved}"); true;`,
-          );
-        }
-      })
-      .catch(() => {});
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   useEffect(() => {
     const bearingArg =
@@ -144,29 +115,17 @@ export default function RouteMap({
     normalized.destination.longitude,
   ]);
 
-  const toggleMode = () => {
-    tactile("selection");
-    const next: MapThemeMode = mode === "tactical" ? "light" : "tactical";
-    setMode(next);
-    void AsyncStorage.setItem(MAP_MODE_STORAGE_KEY, next).catch(() => {});
-    webViewRef.current?.injectJavaScript(
-      `window.setTileMode && window.setTileMode("${next}"); true;`,
-    );
-  };
-
-  const isTactical = mode === "tactical";
-
   return (
     <View
       style={[
         styles.container,
         {
           height,
-          borderColor: isTactical ? mapColors.tacticalBorder : theme.colors.border,
-          backgroundColor: isTactical ? mapColors.tacticalBg : mapColors.lightBg,
+          borderColor: theme.colors.border,
+          backgroundColor: mapColors.lightBg,
         },
       ]}
-      accessibilityLabel="Mapa táctico de ruta del chofer en Guayaquil"
+      accessibilityLabel="Mapa de ruta del chofer en Guayaquil"
     >
       <WebView
         ref={webViewRef}
@@ -177,9 +136,6 @@ export default function RouteMap({
         domStorageEnabled
         scrollEnabled={false}
         onLoadEnd={() => {
-          webViewRef.current?.injectJavaScript(
-            `window.setTileMode && window.setTileMode("${mode}"); true;`,
-          );
           webViewRef.current?.injectJavaScript(
             `window.updateDriverPosition && window.updateDriverPosition(${normalized.origin.latitude}, ${normalized.origin.longitude}, ${isSearching}, ${JSON.stringify(driverLabel)}); true;`,
           );
@@ -196,71 +152,21 @@ export default function RouteMap({
       />
 
       <View style={styles.topOverlay} pointerEvents="box-none">
-        <View
-          style={[
-            styles.cityBadge,
-            isTactical ? styles.overlayDark : styles.overlayLight,
-          ]}
-        >
+        <View style={[styles.cityBadge, styles.overlayLight]}>
           <Ionicons
             name="compass-outline"
             size={14}
-            color={isTactical ? mapColors.tacticalLine : theme.colors.primary}
+            color={theme.colors.primary}
           />
-          <Text
-            style={[
-              styles.cityBadgeText,
-              { color: isTactical ? mapColors.tacticalText : mapColors.lightText },
-            ]}
-          >
+          <Text style={[styles.cityBadgeText, { color: mapColors.lightText }]}>
             Guayaquil · {GUAYAQUIL_BASE.latitude.toFixed(4)},{" "}
             {GUAYAQUIL_BASE.longitude.toFixed(4)}
           </Text>
         </View>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            isTactical ? "Cambiar a modo claro" : "Cambiar a modo táctico"
-          }
-          onPress={toggleMode}
-          style={({ pressed }) => [
-            styles.modePill,
-            isTactical ? styles.overlayDark : styles.overlayLight,
-            {
-              opacity: pressed ? 0.85 : 1,
-              transform: [{ scale: pressed ? 0.96 : 1 }],
-            },
-          ]}
-        >
-          <Ionicons
-            name={isTactical ? "sunny-outline" : "moon-outline"}
-            size={14}
-            color={isTactical ? mapColors.searching : mapColors.lightText}
-          />
-          <Text
-            style={[
-              styles.modePillText,
-              { color: isTactical ? mapColors.tacticalText : mapColors.lightText },
-            ]}
-          >
-            {isTactical ? "Claro" : "Táctico"}
-          </Text>
-        </Pressable>
       </View>
 
-      <View
-        style={[
-          styles.attribution,
-          isTactical ? styles.overlayDark : styles.overlayLight,
-        ]}
-      >
-        <Text
-          style={[
-            styles.attributionText,
-            { color: isTactical ? mapColors.tacticalMuted : mapColors.lightMuted },
-          ]}
-        >
+      <View style={[styles.attribution, styles.overlayLight]}>
+        <Text style={[styles.attributionText, { color: mapColors.lightMuted }]}>
           {USE_MAPBOX ? "Mapbox" : "Leaflet · OpenStreetMap"}
         </Text>
       </View>
@@ -285,10 +191,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  overlayDark: {
-    backgroundColor: "rgba(10, 31, 68, 0.85)",
-    borderColor: "rgba(148, 163, 184, 0.25)",
-  },
   overlayLight: {
     backgroundColor: "rgba(255, 255, 255, 0.92)",
     borderColor: "rgba(10, 31, 68, 0.12)",
@@ -303,20 +205,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   cityBadgeText: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: "600",
-  },
-  modePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  modePillText: {
     fontSize: 11,
     lineHeight: 14,
     fontWeight: "600",

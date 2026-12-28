@@ -6,6 +6,5 @@ export const MAPBOX_ACCESS_TOKEN: string =
 export const USE_MAPBOX: boolean = MAPBOX_ACCESS_TOKEN.length > 0;
 
 export const MAPBOX_STYLES = {
-  tactical: "mapbox://styles/mapbox/navigation-night-v1",
   light: "mapbox://styles/mapbox/navigation-day-v1",
 } as const;

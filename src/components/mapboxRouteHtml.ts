@@ -1,5 +1,4 @@
 import { MAPBOX_STYLES } from "../config/mapbox";
-import type { MapThemeMode } from "./routeMapShared";
 import { mapColors } from "./routeMapShared";
 
 export interface MapboxRouteHtmlParams {
@@ -8,7 +7,6 @@ export interface MapboxRouteHtmlParams {
   destination: { latitude: number; longitude: number; addressFull?: string };
   facility?: { latitude: number; longitude: number; name?: string };
   routeCoordinates?: Array<{ latitude: number; longitude: number }>;
-  mode: MapThemeMode;
   isSearching: boolean;
   driverLabel: string;
   driverBearing?: number | null;
@@ -16,7 +14,7 @@ export interface MapboxRouteHtmlParams {
 
 /**
  * Plantilla Mapbox GL JS v2.15.0 para react-native-webview (portada de AnubisRide).
- * Expone la misma API JS que leafletHtml (setTileMode, updateDriverPosition, updateRoutePolyline)
+ * Expone la misma API JS que leafletHtml (updateDriverPosition, updateRoutePolyline)
  * más soporte para rotación del vehículo (bearing) y seguimiento de cámara.
  */
 export function buildRouteMapboxHtml(params: MapboxRouteHtmlParams): string {
@@ -26,14 +24,12 @@ export function buildRouteMapboxHtml(params: MapboxRouteHtmlParams): string {
     destination,
     facility,
     routeCoordinates,
-    mode,
     isSearching,
     driverLabel,
     driverBearing,
   } = params;
 
-  const initialStyle =
-    mode === "light" ? MAPBOX_STYLES.light : MAPBOX_STYLES.tactical;
+  const initialStyle = MAPBOX_STYLES.light;
 
   const initialRouteCoords =
     routeCoordinates && routeCoordinates.length >= 2
@@ -46,11 +42,12 @@ export function buildRouteMapboxHtml(params: MapboxRouteHtmlParams): string {
   return `<!DOCTYPE html>
 <html>
 <head>
+  <meta name="color-scheme" content="light" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet" />
   <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
   <style>
-    html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: ${mapColors.tacticalText}; }
+    html, body, #map { color-scheme: light; margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: ${mapColors.lightBg}; }
     .mapboxgl-ctrl-logo, .mapboxgl-ctrl-attrib { display: none !important; }
     .dest-pin {
       width: 18px; height: 18px; border-radius: 50%;
@@ -83,8 +80,6 @@ export function buildRouteMapboxHtml(params: MapboxRouteHtmlParams): string {
   <div id="map"></div>
   <script>
     mapboxgl.accessToken = ${JSON.stringify(accessToken)};
-    var STYLES = ${JSON.stringify(MAPBOX_STYLES)};
-    var currentStyle = ${JSON.stringify(initialStyle)};
     var currentRoute = ${JSON.stringify(initialRouteCoords)};
     var currentDriver = {
       lat: ${origin.latitude},
@@ -98,7 +93,7 @@ export function buildRouteMapboxHtml(params: MapboxRouteHtmlParams): string {
 
     var map = new mapboxgl.Map({
       container: 'map',
-      style: currentStyle,
+      style: ${JSON.stringify(initialStyle)},
       center: [${origin.longitude}, ${origin.latitude}],
       zoom: 14,
       attributionControl: false
@@ -164,7 +159,7 @@ export function buildRouteMapboxHtml(params: MapboxRouteHtmlParams): string {
         type: 'line',
         source: 'active-route',
         layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: { 'line-color': '${mapColors.tacticalLine}', 'line-width': 4 }
+        paint: { 'line-color': '${mapColors.lightLine}', 'line-width': 4 }
       });
     }
 
@@ -187,13 +182,6 @@ export function buildRouteMapboxHtml(params: MapboxRouteHtmlParams): string {
       fitRouteBounds();
     });
 
-    window.setTileMode = function(mode) {
-      var nextStyle = mode === 'light' ? STYLES.light : STYLES.tactical;
-      if (nextStyle !== currentStyle) {
-        currentStyle = nextStyle;
-        map.setStyle(nextStyle);
-      }
-    };
 
     window.updateDriverPosition = function(lat, lng, searching, label, bearing) {
       currentDriver.lat = lat;
