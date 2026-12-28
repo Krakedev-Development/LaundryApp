@@ -8,7 +8,7 @@ const proof = status => ({ id: 'proof-1', orderId: ID, status, amount: '16.68', 
 
 async function open(page, changes = {}, via = 'orders', extras = {}) {
   await page.addInitScript(() => localStorage.setItem('laundry.auth.accessToken', 'request-detail-test'));
-  const state = { uploads: [], payments: [], decisions: [], handoffs: 0, failUpload: false, failBilling: false, failIncidents: false, incidents: [], reschedules: [], order: {
+  const state = { detailReads: 0, failDetailReads: 0, detailFailureStatus: 503, abortDetail: false, uploads: [], payments: [], decisions: [], handoffs: 0, failUpload: false, failBilling: false, failIncidents: false, incidents: [], reschedules: [], order: {
     id: ID, number: 18, status: 'IN_PROCESS', mode: 'HOME_HOME', facilityId: 'facility-test-1', version: 6,
     paymentStatus: 'PAID', paymentMethodKind: 'WALLET', pricingStatus: 'FINAL', pricingModel: 'FIXED',
     total: '18.00', itemsSubtotal: '15', logisticsFee: '3', extrasTotal: '0', discount: '0', membershipDiscount: '0', tax: '0', amountPaid: '18', amountDue: '0',
@@ -54,7 +54,14 @@ async function open(page, changes = {}, via = 'orders', extras = {}) {
       return send(route, state.order);
     }
     if (path.endsWith('/cancel')) { state.order.status = 'CANCELLED'; state.order.version++; return send(route, state.order); }
-    if (path.endsWith(`/orders/${ID}`)) return send(route, state.order);
+    if (path.endsWith(`/orders/${ID}`)) {
+      state.detailReads++;
+      if (state.failDetailReads > 0) {
+        state.failDetailReads--;
+        return state.abortDetail ? route.abort('failed') : send(route, { message: 'Consulta no disponible' }, state.detailFailureStatus);
+      }
+      return send(route, state.order);
+    }
     if (path.endsWith('/orders')) return send(route, via === 'notification' ? [] : [state.order]);
     return send(route, []);
   });
@@ -91,6 +98,32 @@ test('desde Inicio conserva identidad y muestra estado, cita y cuatro secciones 
   }
   await expect(page.getByText('Desglose', { exact: true })).toHaveCount(0);
   await page.screenshot({ path: 'test-results/detail-summary.png', fullPage: true });
+});
+
+test('un pedido recién creado supera una consulta temporal fallida sin repetir creación ni pago', async ({ page }) => {
+  const state = await open(page, { status: 'PAYMENT_PENDING', version: 1, paymentMethodKind: 'TRANSFER', paymentStatus: 'PENDING', amountDue: '18', amountPaid: '0' }, 'orders', { failDetailReads: 1 });
+  await expect(page.getByTestId('request-primary-action')).toHaveAttribute('aria-label', 'Subir comprobante');
+  expect(state.detailReads).toBe(2);
+  expect(state.payments).toHaveLength(0);
+  expect(state.uploads).toHaveLength(0);
+  await expect(page.getByRole('button', { name: 'Actualizar solicitud', exact: true })).toHaveCount(0);
+});
+
+test('un fallo persistente de conexión se explica y el reintento manual recupera el detalle', async ({ page }) => {
+  const state = await open(page, { status: 'PAYMENT_PENDING', paymentMethodKind: 'TRANSFER', paymentStatus: 'PENDING', amountDue: '18' }, 'orders', { failDetailReads: 100, abortDetail: true });
+  await expect(page.getByText(/No pudimos conectar con el servidor para actualizar/)).toBeVisible();
+  await expect(page.getByTestId('request-primary-action')).toHaveCount(0);
+  state.failDetailReads = 0;
+  await page.getByRole('button', { name: 'Actualizar solicitud', exact: true }).click();
+  await expect(page.getByTestId('request-primary-action')).toHaveAttribute('aria-label', 'Subir comprobante');
+  await expect(page.getByText(/No pudimos conectar con el servidor para actualizar/)).toHaveCount(0);
+});
+
+test('un pedido eliminado muestra su ausencia y no se reintenta automáticamente', async ({ page }) => {
+  const state = await open(page, {}, 'orders', { failDetailReads: 100, detailFailureStatus: 404 });
+  await expect(page.getByText(/Esta solicitud ya no está disponible/)).toBeVisible();
+  expect(state.detailReads).toBe(1);
+  await expect(page.getByTestId('request-primary-action')).toHaveCount(0);
 });
 
 test('comprobante bajo demanda, vista previa, referencia conservada y bloqueo tras enviar', async ({ page }) => {
