@@ -1,15 +1,16 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { contentTheme as theme } from "../design-system/classic";
+import { fonts } from "../design-system/tokens";
 import { tactile } from "../design-system/interaction";
 import { Icon, type IconName } from "./ui";
 
-/** Home presentation from 4fa1bd3; values and actions belong to the screen. */
+/** Stitch Home metric cell inside the split white summary card. */
 export function HomeMetric({
   title,
   amount,
   caption,
   icon,
-  color = theme.colors.primary,
+  tone = "blue",
   onPress,
 }: {
   title: string;
@@ -17,8 +18,15 @@ export function HomeMetric({
   caption: string;
   icon: IconName;
   color?: string;
+  tone?: "blue" | "green";
   onPress(): void;
 }) {
+  const isGreen = tone === "green";
+  const iconBg = isGreen ? "#F3FBE6" : "#EAF6FF";
+  const iconBorder = isGreen ? "#C7E9A5" : "#D6EAFF";
+  const iconInk = isGreen ? "#2E5D2C" : "#0D3E7C";
+  const captionInk = isGreen ? "#2E5D2C" : "#434750";
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -31,64 +39,127 @@ export function HomeMetric({
         homeStyles.metric,
         {
           opacity: pressed ? 0.85 : 1,
-          transform: [{ scale: pressed ? 0.97 : 1 }],
+          transform: [{ scale: pressed ? 0.98 : 1 }],
         },
       ]}
     >
-      <View
-        style={[
-          homeStyles.metricIconBadge,
-          { backgroundColor: color + "18" },
-        ]}
-      >
-        <Icon name={icon} size={18} color={color} />
+      <View style={homeStyles.metricTop}>
+        <View
+          style={[
+            homeStyles.metricIconBadge,
+            { backgroundColor: iconBg, borderColor: iconBorder },
+          ]}
+        >
+          <Icon name={icon} size={18} color={iconInk} />
+        </View>
+        <Icon name="chevron-forward" size={16} color="#434750" />
       </View>
       <Text style={homeStyles.metricAmount}>{amount}</Text>
-      <Text style={homeStyles.metricCaption}>{caption}</Text>
-      <View style={homeStyles.metricLink}>
-        <Text style={homeStyles.metricLinkText}>{title}</Text>
-        <Icon name="chevron-forward" size={12} color={theme.colors.primary} />
-      </View>
+      <Text
+        style={[
+          homeStyles.metricCaption,
+          { color: captionInk, fontWeight: isGreen ? "600" : "400" },
+        ]}
+      >
+        {caption}
+      </Text>
     </Pressable>
   );
 }
 
 export const homeStyles = StyleSheet.create({
-  // Banner corporativo compacto: solo se muestra cuando no hay promociones.
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  greetingCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  greeting: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "500",
+    color: "#B9DEFF",
+  },
+  headerHeadline: {
+    fontFamily: fonts.display,
+    fontSize: 25,
+    lineHeight: 30,
+    fontWeight: "700",
+    color: "#FFFFFF",
+    letterSpacing: -0.3,
+  },
+  schedulePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "#8FCF6A",
+    borderRadius: 999,
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    minHeight: 42,
+  },
+  schedulePillText: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: "700",
+    color: "#0A1F44",
+  },
   hero: {
-    backgroundColor: theme.colors.primary,
+    backgroundColor: "#0D3E7C",
     borderRadius: 16,
     padding: 18,
     gap: 10,
     borderWidth: 1,
-    borderColor: theme.colors.primary,
-    shadowColor: theme.colors.dark,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    elevation: 2,
+    borderColor: "#0D3E7C",
   },
   heroTitle: {
-    fontSize: 21,
-    lineHeight: 28,
-    fontWeight: "800",
-    color: theme.colors.onPrimary,
-    letterSpacing: -0.3,
+    fontFamily: fonts.display,
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: "700",
+    color: "#FFFFFF",
+    letterSpacing: -0.2,
   },
   heroBody: {
     fontSize: 13.5,
     lineHeight: 20,
     color: "rgba(255,255,255,0.92)",
   },
-  heroAction: {
-    alignSelf: "flex-start",
-    backgroundColor: "rgba(255,255,255,0.22)",
+  sectionHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  liveBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#F3FBE6",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.35)",
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    minHeight: 48,
+    borderColor: "#C7E9A5",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  liveDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: "#8FCF6A",
+  },
+  liveBadgeText: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "700",
+    color: "#2E5D2C",
   },
   promoSection: { gap: 10 },
   promoHeader: {
@@ -98,23 +169,22 @@ export const homeStyles = StyleSheet.create({
     gap: 12,
   },
   seeAll: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
     fontWeight: "700",
-    color: theme.colors.primary,
+    color: "#0D3E7C",
   },
   promoSkeleton: {
     height: 148,
     borderRadius: 16,
     backgroundColor: theme.colors.soft,
   },
-  // Acción principal del negocio, separada de las promociones.
   newRequest: { minHeight: 48, borderRadius: 12 },
   charges: {
     backgroundColor: theme.colors.warningSoft,
     borderWidth: 1,
-    borderColor: theme.colors.warningSoft,
-    borderRadius: 14,
+    borderColor: "#FCD34D",
+    borderRadius: 16,
     shadowOpacity: 0,
     elevation: 0,
   },
@@ -123,76 +193,68 @@ export const homeStyles = StyleSheet.create({
     alignItems: "stretch",
     gap: 0,
     paddingVertical: 14,
-    paddingHorizontal: 8,
-    borderRadius: 16,
+    paddingHorizontal: 4,
+    borderRadius: 18,
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: theme.colors.border,
-    shadowColor: theme.colors.text,
+    borderColor: "#DFE2EE",
+    shadowColor: "#0A1F44",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.05,
-    shadowRadius: 10,
+    shadowRadius: 12,
     elevation: 2,
   },
   metric: {
     flex: 1,
     minWidth: 0,
-    minHeight: 92,
+    justifyContent: "space-between",
+    paddingHorizontal: 12,
+    gap: 6,
+  },
+  metricTop: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 6,
-    gap: 4,
+    justifyContent: "space-between",
+    marginBottom: 4,
   },
   metricIconBadge: {
-    width: 34,
-    height: 34,
+    width: 36,
+    height: 36,
     borderRadius: 10,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 2,
   },
   metricDivider: {
     width: 1,
-    backgroundColor: theme.colors.border,
-    marginHorizontal: 8,
+    backgroundColor: "#DFE2EE",
     marginVertical: 4,
   },
   metricAmount: {
-    fontSize: 19,
-    lineHeight: 25,
-    fontWeight: "800",
-    color: theme.colors.text,
-    textAlign: "center",
+    fontFamily: fonts.display,
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: "700",
+    color: "#0A1F44",
     fontVariant: ["tabular-nums"],
   },
   metricCaption: {
-    fontSize: 11,
-    lineHeight: 16,
-    color: theme.colors.muted,
-    textAlign: "center",
-  },
-  metricLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    marginTop: 2,
-  },
-  metricLinkText: {
-    fontSize: 12,
-    lineHeight: 17,
-    fontWeight: "700",
-    color: theme.colors.primary,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 18,
   },
   sectionTitle: {
-    fontSize: 17,
+    fontFamily: fonts.display,
+    fontSize: 18,
     lineHeight: 24,
-    fontWeight: "800",
-    color: theme.colors.text,
+    fontWeight: "700",
+    color: "#0A1F44",
   },
   allOrders: {
-    backgroundColor: theme.colors.transparent,
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: "#DFE2EE",
     borderRadius: 12,
-    minHeight: 48,
+    minHeight: 46,
   },
 });

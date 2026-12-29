@@ -7,6 +7,7 @@ import { contentColors as colors } from "../components/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
+  Image,
   Linking,
   Pressable,
   StyleSheet,
@@ -16,6 +17,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Page } from "../components/Page";
+import { fonts } from "../design-system/tokens";
 import { tactile } from "../design-system/interaction";
 import {
   Badge,
@@ -577,10 +579,35 @@ export function TrackingScreen({ route }: ScreenProps<"ClientTracking">) {
     effectiveStatus === "ARRIVED_FOR_PICKUP" ||
     effectiveStatus === "ARRIVED_FOR_DELIVERY";
 
+  const stepIndex =
+    effectiveStatus === "DELIVERED" || effectiveStatus === "COMPLETED" || effectiveStatus === "CLOSED"
+      ? 3
+      : effectiveStatus === "OUT_FOR_DELIVERY" || effectiveStatus === "ARRIVED_FOR_DELIVERY"
+        ? 2
+        : effectiveStatus === "HEADING_TO_PICKUP" || effectiveStatus === "ARRIVED_FOR_PICKUP" || effectiveStatus === "PICKED_UP"
+          ? 0
+          : 1;
+  const trackingSteps = [
+    { label: "Recogida", img: require("../../assets/stitch/track-step-1.png") },
+    { label: "Planta", img: require("../../assets/stitch/track-step-2.png") },
+    { label: "En ruta", img: require("../../assets/stitch/track-step-3.png") },
+    { label: "Entrega", img: require("../../assets/stitch/track-step-4.png") },
+  ];
+
   return (
     <Page
       scroll={true}
-      contentContainerStyle={{ paddingBottom: 24 }}
+      headerTitle={displayCode}
+      headerOverline="Seguimiento en vivo"
+      headerRight={
+        isLiveTracking ? (
+          <View style={radarStyles.headerLivePill}>
+            <View style={radarStyles.headerLiveDot} />
+            <Text style={radarStyles.headerLiveText}>En vivo</Text>
+          </View>
+        ) : undefined
+      }
+      contentContainerStyle={{ paddingBottom: 24, gap: 14 }}
       footer={
         <>
           {handoffType ? (
@@ -592,6 +619,7 @@ export function TrackingScreen({ route }: ScreenProps<"ClientTracking">) {
                   : "Mostrar código PIN / QR de entrega"
               }
               icon="qr-code-outline"
+              style={radarStyles.qrCta}
               onPress={() => {
                 if (canShowServerHandoff) {
                   setShowHandoffSheet(true);
@@ -604,6 +632,7 @@ export function TrackingScreen({ route }: ScreenProps<"ClientTracking">) {
           <Button
             label="Volver al detalle"
             secondary
+            style={radarStyles.backBtn}
             onPress={() =>
               navigation.navigate("ClientOrderDetail", { orderId })
             }
@@ -611,7 +640,41 @@ export function TrackingScreen({ route }: ScreenProps<"ClientTracking">) {
         </>
       }
     >
-      <StatusChip status={effectiveStatus} />
+      <View style={radarStyles.stepsCard}>
+        <View style={radarStyles.stepsHeader}>
+          <StatusChip status={effectiveStatus} />
+          <Text style={radarStyles.stepsCode}>{displayCode}</Text>
+        </View>
+        <View style={radarStyles.stepsRow}>
+          {trackingSteps.map((s, idx) => {
+            const done = idx < stepIndex;
+            const active = idx === stepIndex;
+            return (
+              <View key={s.label} style={radarStyles.stepItem}>
+                <View
+                  style={[
+                    radarStyles.stepImgWrap,
+                    active && radarStyles.stepImgWrapActive,
+                    done && radarStyles.stepImgWrapDone,
+                  ]}
+                >
+                  <Image source={s.img} style={radarStyles.stepImg} resizeMode="cover" />
+                </View>
+                <Text
+                  style={[
+                    radarStyles.stepLabel,
+                    active && radarStyles.stepLabelActive,
+                    done && radarStyles.stepLabelDone,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {s.label}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      </View>
 
       {isLiveTracking && destination ? (
         hasRealDriverCoords && displayedDriverPoint ? (
@@ -760,12 +823,14 @@ export function TrackingScreen({ route }: ScreenProps<"ClientTracking">) {
       ) : null}
 
       {destination ? (
-        <ListItem
-          title={displayCode}
-          subtitle={destination.addressFull}
-          icon="car-outline"
-          onPress={() => setDetails(true)}
-        />
+        <View style={radarStyles.destCard}>
+          <ListItem
+            title={displayCode}
+            subtitle={destination.addressFull}
+            icon="car-outline"
+            onPress={() => setDetails(true)}
+          />
+        </View>
       ) : null}
 
       <BottomSheet
@@ -950,10 +1015,13 @@ export function ChatScreen({ route }: ScreenProps<"Chat">) {
   };
 
   return (
-    <Page scroll={false}>
-      <View>
-        <Title>{recipient}</Title>
-        <Body muted>{displayOrderCode} · En tiempo real</Body>
+    <Page
+      scroll={false}
+      headerTitle={o?.assignedDriverName ? o.assignedDriverName : "Chat del pedido"}
+      headerOverline={`${displayOrderCode} · En tiempo real`}
+    >
+      <View style={radarStyles.chatRecipientBar}>
+        <Text style={radarStyles.chatRecipientText}>{recipient}</Text>
       </View>
       {error ? (
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
@@ -1058,9 +1126,73 @@ export function ChatScreen({ route }: ScreenProps<"Chat">) {
 }
 
 const radarStyles = StyleSheet.create({
-  awaitingMapBox: {
+  headerLivePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#133B70",
+    borderWidth: 1,
+    borderColor: "rgba(143,207,106,0.45)",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  headerLiveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#8FCF6A" },
+  headerLiveText: { fontFamily: fonts.body, fontSize: 11.5, fontWeight: "700", color: "#8FCF6A" },
+  stepsCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 14,
+    gap: 12,
+    shadowColor: "#0A1F44",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    elevation: 2,
+  },
+  stepsHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  stepsCode: { fontFamily: fonts.mono, fontSize: 12, fontWeight: "700", color: colors.muted, fontVariant: ["tabular-nums"] },
+  stepsRow: { flexDirection: "row", gap: 8, justifyContent: "space-between" },
+  stepItem: { flex: 1, alignItems: "center", gap: 6 },
+  stepImgWrap: {
+    width: "100%",
+    aspectRatio: 1,
+    borderRadius: 14,
+    overflow: "hidden",
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceLow,
+    opacity: 0.55,
+  },
+  stepImgWrapDone: { borderColor: "#8FCF6A", opacity: 0.9 },
+  stepImgWrapActive: { borderColor: colors.vividBlue, borderWidth: 2, opacity: 1 },
+  stepImg: { width: "100%", height: "100%" },
+  stepLabel: { fontFamily: fonts.body, fontSize: 11, fontWeight: "600", color: colors.muted, textAlign: "center" },
+  stepLabelDone: { color: "#2E5D2C" },
+  stepLabelActive: { color: colors.primary, fontWeight: "700" },
+  destCard: {
     backgroundColor: colors.surface,
     borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 14,
+  },
+  qrCta: { backgroundColor: colors.primary, borderRadius: 14, minHeight: 50 },
+  backBtn: { borderRadius: 14, minHeight: 46 },
+  chatRecipientBar: {
+    backgroundColor: colors.infoSoft,
+    borderWidth: 1,
+    borderColor: "#B9DEFF",
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  chatRecipientText: { fontFamily: fonts.body, fontSize: 12.5, fontWeight: "700", color: colors.primary },
+  awaitingMapBox: {
+    backgroundColor: colors.surface,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 20,
@@ -1071,7 +1203,7 @@ const radarStyles = StyleSheet.create({
   },
   pausedMapBox: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 22,
@@ -1081,43 +1213,43 @@ const radarStyles = StyleSheet.create({
     minHeight: 170,
   },
   awaitingMapTitle: {
+    fontFamily: fonts.display,
     fontSize: 15,
     fontWeight: "700",
     color: colors.text,
     textAlign: "center",
   },
   awaitingMapSubtitle: {
-    fontSize: 12,
+    fontFamily: fonts.body,
+    fontSize: 12.5,
     lineHeight: 18,
     color: colors.muted,
     textAlign: "center",
   },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 14,
+    padding: 16,
     gap: 12,
-    marginVertical: 4,
-    shadowColor: colors.text,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
+    shadowColor: "#0A1F44",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
     elevation: 2,
   },
   searchingCard: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 14,
+    padding: 16,
     gap: 10,
-    marginVertical: 4,
-    shadowColor: colors.text,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
+    shadowColor: "#0A1F44",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
     elevation: 2,
   },
   cardHeader: {
@@ -1129,11 +1261,11 @@ const radarStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: colors.successSoft,
-    borderColor: colors.successSoft,
+    backgroundColor: "#F3FBE6",
+    borderColor: "#C7E9A5",
     borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: 999,
   },
   searchingPill: {
@@ -1141,17 +1273,17 @@ const radarStyles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     backgroundColor: colors.warningSoft,
-    borderColor: colors.warningSoft,
+    borderColor: "#F5D79B",
     borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: 999,
   },
   greenDot: {
     width: 7,
     height: 7,
     borderRadius: 3.5,
-    backgroundColor: colors.success,
+    backgroundColor: "#8FCF6A",
   },
   yellowDot: {
     width: 7,
@@ -1160,21 +1292,29 @@ const radarStyles = StyleSheet.create({
     backgroundColor: colors.warning,
   },
   statusPillText: {
+    fontFamily: fonts.body,
     fontSize: 11,
     fontWeight: "700",
-    color: colors.success,
+    color: "#2E5D2C",
     letterSpacing: 0.2,
   },
   searchingPillText: {
+    fontFamily: fonts.body,
     fontSize: 11,
     fontWeight: "700",
     color: colors.warning,
     letterSpacing: 0.2,
   },
   signalText: {
+    fontFamily: fonts.mono,
     fontSize: 11,
-    color: colors.muted,
-    fontWeight: "500",
+    color: "#2E5D2C",
+    backgroundColor: "#F3FBE6",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    fontWeight: "600",
+    overflow: "hidden",
   },
   driverRow: {
     flexDirection: "row",
@@ -1182,22 +1322,24 @@ const radarStyles = StyleSheet.create({
     gap: 12,
   },
   driverAvatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: colors.aqua,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: "#0D3E7C",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: colors.infoSoft,
+    borderColor: "#8FCF6A",
   },
   driverName: {
-    fontSize: 15,
+    fontFamily: fonts.display,
+    fontSize: 15.5,
     fontWeight: "700",
     color: colors.text,
   },
   driverVehicle: {
-    fontSize: 12,
+    fontFamily: fonts.body,
+    fontSize: 12.5,
     color: colors.muted,
   },
   driverActions: {
@@ -1206,22 +1348,24 @@ const radarStyles = StyleSheet.create({
     gap: 8,
   },
   actionIconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: colors.infoSoft,
     borderWidth: 1,
-    borderColor: colors.infoSoft,
+    borderColor: "#B9DEFF",
     alignItems: "center",
     justifyContent: "center",
   },
   searchingTitle: {
-    fontSize: 14,
+    fontFamily: fonts.display,
+    fontSize: 14.5,
     fontWeight: "700",
     color: colors.text,
   },
   searchingSubtitle: {
-    fontSize: 12,
+    fontFamily: fonts.body,
+    fontSize: 12.5,
     lineHeight: 18,
     color: colors.muted,
   },
@@ -1230,13 +1374,14 @@ const radarStyles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     backgroundColor: colors.infoSoft,
-    borderColor: colors.infoSoft,
+    borderColor: "#B9DEFF",
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 9,
   },
   etaBannerText: {
+    fontFamily: fonts.body,
     fontSize: 13,
     fontWeight: "700",
     color: colors.primary,

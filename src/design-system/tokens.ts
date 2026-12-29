@@ -1,20 +1,31 @@
+import { Platform } from "react-native";
+
 const brand = {
   primary: "#0D3E7C",
-  dark: "#0A2F63",
+  dark: "#0A1F44",
   lime: "#8FCF6A",
-  aqua: "#136FD8",
+  aqua: "#1579E6",
 };
 export const lightColors = {
   ...brand,
-  background: "#F3F8FD",
+  vividBlue: "#1579E6",
+  softBlue: "#5BAFF9",
+  paleBlue: "#B9DEFF",
+  pistachio: "#8FCF6A",
+  onPistachio: "#0A1F44",
+  greenText: "#2E5D2C",
+  greenSurface: "#F3FBE6",
+  greenBorder: "#C7E9A5",
+  surfaceLow: "#F1F5FA",
+  background: "#F8FAFC",
   surface: "#FFFFFF",
-  soft: "#EEF5FC",
-  border: "#DCE7F3",
+  soft: "#EAF6FF",
+  border: "#DFE2EE",
   divider: "#EAF1F8",
   text: "#0A1F44",
-  muted: "#55657F",
-  disabled: "#8496AF",
-  danger: "#A92336",
+  muted: "#434750",
+  disabled: "#8D909B",
+  danger: "#BA1A1A",
   dangerSoft: "#FFF0F2",
   success: "#2E7D5B",
   successSoft: "#ECFAF3",
@@ -25,8 +36,24 @@ export const lightColors = {
   overlay: "#0A1F4466",
   onPrimary: "#FFFFFF",
   skeleton: "#DCE6F1",
-  focus: "#136FD8",
+  focus: "#1579E6",
   transparent: "transparent",
+};
+export const fonts = {
+  display: Platform.select({
+    web: '"Red Hat Display", system-ui, -apple-system, sans-serif',
+    default: undefined,
+  }),
+  body: Platform.select({
+    web: '"Radio Canada Big", system-ui, -apple-system, sans-serif',
+    default: undefined,
+  }),
+  mono: Platform.select({
+    web: '"Red Hat Mono", ui-monospace, monospace',
+    ios: "Menlo",
+    android: "monospace",
+    default: "monospace",
+  }),
 };
 export type Palette = { [K in keyof typeof lightColors]: string };
 export const spacing = {
@@ -42,13 +69,14 @@ export const spacing = {
 };
 export const radius = { sm: 8, md: 12, lg: 16, xl: 24, pill: 999 };
 export const typography = {
-  display: { fontSize: 30, lineHeight: 38, fontWeight: "800" as const },
-  title: { fontSize: 24, lineHeight: 31, fontWeight: "800" as const },
-  section: { fontSize: 18, lineHeight: 25, fontWeight: "700" as const },
-  body: { fontSize: 16, lineHeight: 24, fontWeight: "400" as const },
-  secondary: { fontSize: 14, lineHeight: 21, fontWeight: "400" as const },
-  caption: { fontSize: 12, lineHeight: 18, fontWeight: "500" as const },
-  button: { fontSize: 15, lineHeight: 22, fontWeight: "700" as const },
+  display: { fontFamily: fonts.display, fontSize: 28, lineHeight: 34, fontWeight: "700" as const, letterSpacing: -0.25 },
+  title: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, fontWeight: "700" as const, letterSpacing: -0.25 },
+  section: { fontFamily: fonts.display, fontSize: 18, lineHeight: 24, fontWeight: "700" as const },
+  body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, fontWeight: "400" as const },
+  secondary: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, fontWeight: "400" as const },
+  caption: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, fontWeight: "600" as const },
+  button: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, fontWeight: "700" as const },
+  mono: { fontFamily: fonts.mono, fontSize: 13, lineHeight: 18, fontWeight: "600" as const, fontVariant: ["tabular-nums"] as ("tabular-nums")[] },
 };
 export const motion = {
   fast: 140,
@@ -74,10 +102,10 @@ export const layout = {
 export const shadow = {
   subtle: {
     shadowColor: "#0A1F44",
-    shadowOffset: { width: 0, height: 3 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.06,
-    shadowRadius: 12,
-    elevation: 1,
+    shadowRadius: 16,
+    elevation: 2,
   },
 };
 export const zIndex = { content: 0, feedback: 10, overlay: 20 };

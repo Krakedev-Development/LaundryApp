@@ -723,15 +723,21 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
   if (confirmedId)
     return (
       <Page
+        header={null}
         backgroundColor={contentColors.background}
         contentContainerStyle={scheduledStyles.page}
       >
-        <Card style={scheduledStyles.card}>
+        <View style={scheduledStyles.hero}>
           <ScheduledCheck />
-          <Title style={scheduledStyles.title}>Solicitud agendada</Title>
-          <View style={scheduledStyles.id}>
-            <Badge>{confirmedId}</Badge>
+          <Text style={scheduledStyles.heroTitle}>Solicitud agendada</Text>
+          <Text style={scheduledStyles.heroSub}>
+            Recibimos tu pedido y reservamos tu franja horaria.
+          </Text>
+          <View style={scheduledStyles.codePill}>
+            <Text style={scheduledStyles.codePillText}>{confirmedId}</Text>
           </View>
+        </View>
+        <View style={scheduledStyles.card}>
           <View style={scheduledStyles.info}>
             <ScheduledInfo icon="location-outline">
               <Body style={scheduledStyles.text}>
@@ -780,14 +786,57 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
             textStyle={scheduledStyles.secondaryText}
             onPress={() => navigation.navigate("ClientHome")}
           />
-        </Card>
+        </View>
       </Page>
     );
+  const stepLabels = ["Entrada", "Salida", "Prendas", "Extras", "Confirmación"] as const;
+  const wizardMode = modeFor(inbound.method, outbound.method);
+  const rightPillText =
+    step === 1
+      ? inbound.method === "DRIVER"
+        ? "Domicilio"
+        : "Sede"
+      : step === 2
+        ? outbound.method === "DRIVER"
+          ? "Domicilio"
+          : "Pick up"
+        : step < 5
+          ? model === "PER_WEIGHT"
+            ? "Por peso"
+            : money(pricing.total)
+          : "Listo";
   return (
     <Page
       scrollResetKey={step}
-      backgroundColor={step < 5 ? contentColors.onPrimary : contentColors.background}
+      backgroundColor={contentColors.background}
       onBack={() => (step > 1 ? setStep(step - 1) : navigation.goBack())}
+      headerTitle={stepLabels[step - 1]}
+      headerOverline={`Paso ${step} de ${stepLabels.length} · Nueva solicitud`}
+      headerRight={
+        <View
+          style={{
+            backgroundColor: step === 5 ? "#8FCF6A" : "#133B70",
+            borderRadius: 999,
+            paddingHorizontal: 12,
+            paddingVertical: 6,
+            borderWidth: 1,
+            borderColor: step === 5 ? "#8FCF6A" : "rgba(185,222,255,0.22)",
+          }}
+        >
+          <Text
+            style={{
+              fontSize: 12,
+              lineHeight: 16,
+              fontWeight: "700",
+              color: step === 5 ? "#0A1F44" : "#B9DEFF",
+              fontVariant: ["tabular-nums"],
+            }}
+          >
+            {rightPillText}
+          </Text>
+        </View>
+      }
+      headerBottom={<Stepper step={step} labels={stepLabels} appearance="header" />}
       footer={
         <>
           <Button
@@ -812,11 +861,9 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
         </>
       }
     >
-      <Stepper
-        step={step}
-        labels={["Entrada", "Salida", "Prendas", "Extras", "Confirmación"]}
-      />
-      <Badge>{modeLabels[modeFor(inbound.method, outbound.method)]}</Badge>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Badge>{modeLabels[wizardMode]}</Badge>
+      </View>
       {a.feedback}
       {!canContinue && (
         <Body muted>

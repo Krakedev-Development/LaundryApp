@@ -4,7 +4,9 @@ import {
   Image,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   type ScrollViewInstance,
   View,
@@ -20,7 +22,7 @@ import {
 import { useApp } from "../store/AppProvider";
 import { currentCustomer, findCustomer } from "../domain/repository";
 import { titles, type Routes } from "../navigation/routes";
-import { Button, colors, IconButton, ui } from "./ui";
+import { Button, colors, Icon, ui } from "./ui";
 import { NavigationBar } from "./NavigationBar";
 import {
   clientTabs,
@@ -28,25 +30,35 @@ import {
   type Tab,
 } from "../navigation/primaryTabs";
 import { useLaundryNavigation } from "../navigation/useLaundryNavigation";
-import { theme } from "../design-system/tokens";
+import { fonts, theme } from "../design-system/tokens";
 import { contentTheme } from "../design-system/classic";
-import { friendlyError } from "../design-system/interaction";
+import { friendlyError, tactile } from "../design-system/interaction";
+
 const fullScreen = [
   "ClientSchedule",
   "ClientNewOrderWizard",
   "ClientTracking",
   "Chat",
 ];
-export function Logo() {
+
+export function Logo({ light = false }: { light?: boolean }) {
   return (
     <Image
-      source={require("../../assets/logo-laundry-name.png")}
+      source={
+        light
+          ? require("../../assets/logo-laundry-white.png")
+          : require("../../assets/logo-laundry-name.png")
+      }
       accessibilityLabel="Laundry Clean & Fresh"
       resizeMode="contain"
-      style={{ width: theme.layout.logoWidth, height: theme.layout.logoHeight }}
+      style={{
+        width: light ? 116 : theme.layout.logoWidth,
+        height: light ? 30 : theme.layout.logoHeight,
+      }}
     />
   );
 }
+
 export function Page({
   children,
   scroll = true,
@@ -56,9 +68,19 @@ export function Page({
   backgroundColor,
   contentContainerStyle,
   header,
+  headerTitle,
+  headerOverline,
+  headerRight,
+  headerBottom,
+  showBackOnPrimary = false,
 }: {
   children: React.ReactNode;
   header?: React.ReactNode;
+  headerTitle?: string;
+  headerOverline?: string;
+  headerRight?: React.ReactNode;
+  headerBottom?: React.ReactNode;
+  showBackOnPrimary?: boolean;
   scroll?: boolean;
   footer?: React.ReactNode;
   scrollResetKey?: string | number;
@@ -103,83 +125,108 @@ export function Page({
         ? navigation.goBack()
         : navigate("ClientHome");
   const showTabs = authenticated && !primary && !fullScreen.includes(name);
-  const notification = state.notifications.some(
+  const hasUnread = state.notifications.some(
     (n) => n.customerId === findCustomer(state)?.id && !n.isRead,
   );
+  const showDefaultHeader = header === undefined && name !== "Login";
+  const canGoBack =
+    showBackOnPrimary || (!primary && (!!onBack || navigation.canGoBack()));
+  const displayTitle = headerTitle ?? titles[name];
+
+  const pageBg = backgroundColor ?? contentTheme.colors.background;
+  const topSafeBg = showDefaultHeader ? colors.dark : pageBg;
+
   return (
     <SafeAreaView
-      style={{ flex: 1, backgroundColor: backgroundColor ?? colors.background }}
-      edges={primary ? ["top"] : ["top", "bottom"]}
+      style={{ flex: 1, backgroundColor: topSafeBg }}
+      edges={["top"]}
     >
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        style={{ flex: 1, backgroundColor: pageBg }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         {header}
-        {header === undefined && name !== "Login" && (
-          <View
-            style={{
-              backgroundColor: colors.surface,
-              borderBottomColor: colors.divider,
-              borderBottomWidth: 1,
-              paddingHorizontal: 12,
-              paddingVertical: 4,
-            }}
-          >
-            <View
-              style={[
-                ui.chromeRow,
-                { justifyContent: "space-between", flexWrap: "nowrap" },
-              ]}
-            >
-              {primary || (!onBack && !navigation.canGoBack()) ? (
-                <View
-                  style={{
-                    width: theme.layout.touch,
-                    height: authenticated ? theme.layout.touch : undefined,
-                  }}
-                />
-              ) : (
-                <IconButton label="Atrás" icon="arrow-back" onPress={back} />
-              )}
-              {primary || !authenticated ? (
-                <Logo />
-              ) : (
-                <Text
-                  accessibilityRole="header"
-                  numberOfLines={2}
-                  style={[ui.chromeSubtitle, { flex: 1, marginHorizontal: 8 }]}
-                >
-                  {titles[name]}
-                </Text>
-              )}
-              {authenticated ? (
-                <View>
-                  <IconButton
-                    label="Ver notificaciones"
-                    icon="notifications-outline"
-                    onPress={() => navigate("ClientNotifications")}
-                  />
-                  {notification && (
-                    <View
-                      style={{
-                        position: "absolute",
-                        top: 10,
-                        right: 10,
-                        width: 7,
-                        height: 7,
-                        borderRadius: 4,
-                        backgroundColor: colors.danger,
+        {showDefaultHeader && (
+          <View style={pageStyles.navyHeader}>
+            <View style={pageStyles.headerInner}>
+              <View style={pageStyles.headerTopRow}>
+                <View style={pageStyles.headerLeft}>
+                  {canGoBack ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Atrás"
+                      onPress={() => {
+                        tactile("selection");
+                        back();
                       }}
-                    />
+                      style={({ pressed }) => [
+                        pageStyles.circleBtn,
+                        pressed && { opacity: 0.78, transform: [{ scale: 0.96 }] },
+                      ]}
+                    >
+                      <Icon name="arrow-back" size={20} color="#FFFFFF" />
+                    </Pressable>
+                  ) : null}
+
+                  {primary && !headerTitle ? (
+                    <Logo light />
+                  ) : !authenticated ? (
+                    <Logo light />
+                  ) : (
+                    <View style={pageStyles.titleWrap}>
+                      {headerOverline ? (
+                        <Text
+                          numberOfLines={1}
+                          style={pageStyles.overline}
+                        >
+                          {headerOverline}
+                        </Text>
+                      ) : null}
+                      <Text
+                        accessibilityRole="header"
+                        numberOfLines={2}
+                        style={pageStyles.headerTitle}
+                      >
+                        {displayTitle}
+                      </Text>
+                    </View>
                   )}
                 </View>
-              ) : (
-                <View style={{ width: 48 }} />
-              )}
+
+                <View style={pageStyles.headerRightWrap}>
+                  {headerRight !== undefined ? (
+                    headerRight
+                  ) : authenticated ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Ver notificaciones"
+                      onPress={() => {
+                        tactile("selection");
+                        navigate("ClientNotifications");
+                      }}
+                      style={({ pressed }) => [
+                        pageStyles.circleBtn,
+                        pressed && { opacity: 0.78, transform: [{ scale: 0.96 }] },
+                      ]}
+                    >
+                      <Icon
+                        name="notifications-outline"
+                        size={20}
+                        color="#FFFFFF"
+                      />
+                      {hasUnread && <View style={pageStyles.notifDot} />}
+                    </Pressable>
+                  ) : null}
+                </View>
+              </View>
+
+              {headerBottom ? (
+                <View style={pageStyles.headerBottom}>{headerBottom}</View>
+              ) : null}
             </View>
           </View>
         )}
+
         {error && (
           <View style={{ padding: 12 }}>
             <Text accessibilityRole="alert" style={ui.error}>
@@ -188,21 +235,17 @@ export function Page({
             <Button label="Reintentar guardado" secondary onPress={retry} />
           </View>
         )}
+
         {scroll ? (
           <ScrollView
             ref={scrollRef}
-            style={{
-              flex: 1,
-              backgroundColor:
-                backgroundColor ?? contentTheme.colors.background,
-            }}
+            style={{ flex: 1, backgroundColor: pageBg }}
             contentContainerStyle={[
               {
                 padding: contentTheme.spacing.screen,
-                backgroundColor:
-                  backgroundColor ?? contentTheme.colors.background,
+                backgroundColor: pageBg,
                 gap: 16,
-                paddingBottom: 28,
+                paddingBottom: 32,
                 width: "100%",
                 maxWidth: theme.layout.maxWidth,
                 alignSelf: "center",
@@ -220,8 +263,7 @@ export function Page({
               {
                 flex: 1,
                 padding: contentTheme.spacing.screen,
-                backgroundColor:
-                  backgroundColor ?? contentTheme.colors.background,
+                backgroundColor: pageBg,
                 gap: 16,
                 width: "100%",
                 maxWidth: theme.layout.maxWidth,
@@ -233,35 +275,133 @@ export function Page({
             {children}
           </View>
         )}
+
         {footer && (
-          <View
-            style={{
-              backgroundColor: colors.surface,
-              borderTopWidth: 1,
-              borderTopColor: colors.divider,
-              padding: 12,
-            }}
+          <SafeAreaView
+            edges={showTabs ? [] : ["bottom"]}
+            style={pageStyles.footerWrap}
           >
-            <View
-              style={{
-                width: "100%",
-                maxWidth: theme.layout.maxWidth,
-                alignSelf: "center",
-                gap: 6,
-              }}
-            >
-              {footer}
-            </View>
-          </View>
+            <View style={pageStyles.footerInner}>{footer}</View>
+          </SafeAreaView>
         )}
+
         {showTabs && (
-          <NavigationBar
-            tabs={tabs}
-            activeRoute={activeTab}
-            onSelect={navigate}
+          <SafeAreaView
+            edges={["bottom"]}
+            style={{ backgroundColor: colors.surface }}
+          >
+            <NavigationBar
+              tabs={tabs}
+              activeRoute={activeTab}
+              onSelect={navigate}
+            />
+          </SafeAreaView>
+        )}
+
+        {!primary && !showTabs && !footer && (
+          <SafeAreaView
+            edges={["bottom"]}
+            style={{ backgroundColor: pageBg }}
           />
         )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
+
+const pageStyles = StyleSheet.create({
+  navyHeader: {
+    backgroundColor: "#0A1F44",
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 18,
+    zIndex: 2,
+  },
+  headerInner: {
+    width: "100%",
+    maxWidth: theme.layout.maxWidth,
+    alignSelf: "center",
+    gap: 14,
+  },
+  headerTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    minHeight: 42,
+  },
+  headerLeft: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minWidth: 0,
+  },
+  headerRightWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  circleBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#132D5E",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+  },
+  notifDot: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: "#8FCF6A",
+    borderWidth: 1.5,
+    borderColor: "#132D5E",
+  },
+  titleWrap: {
+    flex: 1,
+    minWidth: 0,
+    gap: 1,
+  },
+  overline: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "600",
+    color: "#B9DEFF",
+    letterSpacing: 0.4,
+    fontVariant: ["tabular-nums"],
+  },
+  headerTitle: {
+    fontFamily: fonts.display,
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: "700",
+    color: "#FFFFFF",
+    letterSpacing: -0.2,
+  },
+  headerBottom: {
+    gap: 12,
+  },
+  footerWrap: {
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  footerInner: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 12,
+    width: "100%",
+    maxWidth: theme.layout.maxWidth,
+    alignSelf: "center",
+    gap: 8,
+  },
+});

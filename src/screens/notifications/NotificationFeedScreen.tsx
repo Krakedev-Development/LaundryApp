@@ -42,7 +42,11 @@ export function NotificationsScreen() {
     } catch { setActionError("No pudimos marcar todas como leídas. Inténtalo de nuevo."); }
     finally { setBusy(false); }
   };
-  return <Page scroll={false}>
+  return <Page
+    scroll={false}
+    headerTitle="Notificaciones"
+    headerOverline={feed.unread > 0 ? `${feed.unread} sin leer` : "Todas al día"}
+  >
     <SegmentedControl value={filter} onChange={value => { setFilter(value); setActionError(""); }} options={[
       { value: "Todas", label: `Todas (${feed.allTotal})` },
       { value: "Sin leer", label: `Sin leer (${feed.unread})` },

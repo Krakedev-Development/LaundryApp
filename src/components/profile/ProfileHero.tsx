@@ -1,7 +1,13 @@
 import React from "react";
-import { Image, StyleSheet, View } from "react-native";
-import { contentTheme as theme } from "../../design-system/classic";
-import { Body, Card, Title } from "../ui";
+import { StyleSheet, Text, View } from "react-native";
+import { fonts } from "../../design-system/tokens";
+
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "CL";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
 
 export function ProfileHero({
   title,
@@ -13,54 +19,69 @@ export function ProfileHero({
   children: React.ReactNode;
 }) {
   return (
-    <Card style={styles.hero}>
-      <View style={styles.logoCircle}>
-        <Image
-          source={require("../../../assets/logo-laundry-lav.png")}
-          resizeMode="contain"
-          accessible={false}
-          style={styles.logo}
-        />
+    <View style={styles.hero}>
+      <View style={styles.avatar}>
+        <Text style={styles.avatarText}>{initialsOf(title)}</Text>
       </View>
-      <Title style={styles.heroTitle}>{title}</Title>
-      <Body muted style={styles.heroEmail}>
-        {email}
-      </Body>
-      {children}
-    </Card>
+      <View style={styles.info}>
+        <Text style={styles.name} numberOfLines={1}>
+          {title}
+        </Text>
+        <Text style={styles.email} numberOfLines={1}>
+          {email}
+        </Text>
+        <View style={styles.badgeWrap}>{children}</View>
+      </View>
+    </View>
   );
 }
+
 const styles = StyleSheet.create({
   hero: {
+    flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 26,
-    gap: 8,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: 18,
-    shadowColor: theme.colors.text,
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
+    gap: 16,
+    paddingTop: 6,
+    paddingBottom: 6,
   },
-  logoCircle: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: theme.colors.soft,
+  avatar: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: "#133B70",
     borderWidth: 2,
-    borderColor: theme.colors.infoSoft,
+    borderColor: "#8FCF6A",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 4,
   },
-  logo: { width: 72, height: 72 },
-  heroTitle: { fontSize: 21, lineHeight: 28, fontWeight: "800", textAlign: "center" },
-  heroEmail: {
+  avatarText: {
+    fontFamily: fonts.display,
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: "700",
+    color: "#8FCF6A",
+  },
+  info: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
+  name: {
+    fontFamily: fonts.display,
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+  email: {
+    fontFamily: fonts.body,
     fontSize: 13,
-    lineHeight: 19,
-    textAlign: "center",
-    maxWidth: "100%",
+    lineHeight: 18,
+    color: "#B9DEFF",
+  },
+  badgeWrap: {
+    marginTop: 4,
+    flexDirection: "row",
+    alignItems: "center",
   },
 });
