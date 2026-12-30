@@ -88,18 +88,6 @@ export function ClientHomeScreen() {
             <Text style={homeStyles.greeting}>Hola, {firstName}</Text>
             <Text style={homeStyles.headerHeadline}>Tu ropa, impecable</Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Agendar nueva solicitud"
-            onPress={() => navigation.navigate("ClientNewOrderWizard")}
-            style={({ pressed }) => [
-              homeStyles.schedulePill,
-              pressed && { opacity: 0.88, transform: [{ scale: 0.97 }] },
-            ]}
-          >
-            <Icon name="add" size={18} color="#0A1F44" />
-            <Text style={homeStyles.schedulePillText}>Agendar</Text>
-          </Pressable>
         </View>
       }
     >

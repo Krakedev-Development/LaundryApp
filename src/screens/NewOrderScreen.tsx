@@ -13,7 +13,6 @@ import { contentColors,
   Check,
   Choice,
   Field,
-  IconButton,
   Icon,
   Title,
   ui,
@@ -24,7 +23,7 @@ import { FulfillmentPicker } from "../components/FulfillmentPicker";
 import { requestStyles } from "../components/FulfillmentPresentation";
 import { ScheduledCheck, ScheduledInfo, scheduledStyles } from "../components/ScheduledPresentation";
 import { ConfirmationGroup, confirmationStyles } from "../components/ConfirmationPresentation";
-import { ExtraContent, GarmentSurface, extraTone, garmentStyles } from "../components/GarmentsExtrasPresentation";
+import { ExtraContent, GarmentSurface, GarmentQuantityControls, GarmentServiceSelector, PricingModelOption, extraTone, garmentStyles } from "../components/GarmentsExtrasPresentation";
 import { useApp } from "../store/AppProvider";
 import {
   calculatePricing,
@@ -890,6 +889,7 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
               >
                 <Field
                   label="Instrucciones de recogida"
+                  labelStyle={{ display: "none" }}
                   value={notes}
                   onChangeText={setNotes}
                   multiline
@@ -910,37 +910,35 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
         )}
         {step === 3 && (
           <>
-            <Card style={garmentStyles.card}>
-              <Title style={garmentStyles.sectionTitle}>
+            <View style={garmentStyles.catalog}>
+              <Title style={garmentStyles.stepTitle}>
                 Cómo calculamos el servicio
               </Title>
-              <Choice
+              <View accessibilityRole="radiogroup" accessibilityLabel="Cómo calculamos el servicio" style={garmentStyles.modelOptions}>
+              <PricingModelOption
                 label="Por prenda · Precio fijo"
-                style={[
-                  garmentStyles.choice,
-                  model === "FIXED" && garmentStyles.selectedChoice,
-                ]}
-                textStyle={garmentStyles.choiceText}
+                title="Por prenda"
+                detail="Precio fijo"
+                icon="shirt-outline"
                 selected={model === "FIXED"}
                 onPress={() => setModel("FIXED")}
               />
-              <Choice
+              <PricingModelOption
                 label={weightChoiceLabel(tiers, selectedTier)}
-                style={[
-                  garmentStyles.choice,
-                  model === "PER_WEIGHT" && garmentStyles.selectedChoice,
-                ]}
-                textStyle={garmentStyles.choiceText}
+                title="Por peso"
+                detail={selectedTier ? `${perPound(selectedTier.pricePerPound)} / lb` : tiers.length ? `Desde ${perPound(Math.min(...tiers.map(t => t.pricePerPound)))} / lb` : "No disponible"}
+                icon="scale-outline"
                 selected={model === "PER_WEIGHT"}
                 disabled={tiers.length === 0}
                 onPress={() => setModel("PER_WEIGHT")}
               />
+              </View>
               {tiers.length === 0 && (
                 <Body muted>
                   El servicio por peso no está disponible por ahora.
                 </Body>
               )}
-            </Card>
+            </View>
             {model === "PER_WEIGHT" ? (
               <WeightServiceCard
                 tiers={tiers}
@@ -950,11 +948,11 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
               />
             ) : (
               <>
-                <Card style={garmentStyles.card}>
-                  <ListItem
-                    title="Elegir servicio"
-                    subtitle={service}
-                    icon="shirt-outline"
+                <View style={{ gap: 8 }}>
+                  <Title style={garmentStyles.stepTitle}>Tipo de servicio</Title>
+                  <GarmentServiceSelector
+                    value={catalogServices.length ? service : ""}
+                    disabled={catalogServices.length === 0}
                     onPress={() => setPanel("service")}
                   />
                   <BottomSheet
@@ -1000,11 +998,14 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
                       />
                     ))}
                   </BottomSheet>
-                </Card>
+                </View>
                 <Card style={garmentStyles.catalog}>
-                  <Title style={garmentStyles.sectionTitle}>
+                  <View style={garmentStyles.catalogHeader}>
+                  <Title style={garmentStyles.stepTitle}>
                     Catálogo completo
                   </Title>
+                  {catalogServices.length > 0 && !!service && <Text style={garmentStyles.serviceBadge}>{service}</Text>}
+                  </View>
                   {catalogGarments.length === 0 && (
                     <Body muted>
                       Todavía no hay prendas disponibles en el catálogo. Puedes
@@ -1022,37 +1023,22 @@ export function NewOrderScreen({ route }: ScreenProps<"ClientNewOrderWizard">) {
                         key={g.id}
                         icon={g.iconKey as IconName}
                         controls={
-                          <>
-                            <View style={garmentStyles.quantityButton}>
-                              <IconButton
-                                label={"Quitar " + g.name}
-                                icon="remove"
-                                haptic="light"
-                                onPress={() => changeCount(g.id, -1)}
-                                disabled={!selected}
-                              />
-                            </View>
-                            <Text style={garmentStyles.quantity}>
-                              {selected?.quantity ?? 0}
-                            </Text>
-                            <View style={garmentStyles.quantityButton}>
-                              <IconButton
-                                label={"Agregar " + g.name}
-                                icon="add"
-                                haptic="light"
-                                onPress={() => changeCount(g.id, 1)}
-                              />
-                            </View>
-                          </>
+                          <GarmentQuantityControls
+                            id={g.id}
+                            name={g.name}
+                            quantity={selected?.quantity ?? 0}
+                            onDecrease={() => changeCount(g.id, -1)}
+                            onIncrease={() => changeCount(g.id, 1)}
+                          />
                         }
                       >
                         <View style={{ flex: 1, gap: 4 }}>
                           <Body style={garmentStyles.name}>{g.name}</Body>
                           <Body muted style={garmentStyles.description}>
-                            {g.category} · {g.estimatedHours} h ·{" "}
+                            {g.estimatedHours} h ·{" "}
                             {money(unitPrice)} por unidad
                           </Body>
-                          {selected && (
+                          {selected && selected.serviceType !== service && (
                             <Body muted style={garmentStyles.service}>
                               {selected.serviceType}
                             </Body>

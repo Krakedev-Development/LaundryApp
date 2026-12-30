@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { FlatList, View } from "react-native";
+import { useRef, useState } from "react";
+import { ActivityIndicator, FlatList, Platform, View } from "react-native";
 import { SegmentedControl } from "../../components/presentation";
 import { Page } from "../../components/Page";
 import { Body, Button, contentColors } from "../../components/ui";
@@ -8,8 +8,9 @@ import { currentCustomer } from "../../domain/repository";
 import type { NotificationItem } from "../../domain/models";
 import { useApp } from "../../store/AppProvider";
 import { useLaundryNavigation } from "../../navigation/useLaundryNavigation";
-import { markAllNotificationsRead, markNotificationRead } from "../../services/notifications/notificationsService";
+import { markNotificationRead } from "../../services/notifications/notificationsService";
 import { useNotificationPages } from "./useNotificationPages";
+import { useNotificationPullGesture } from "./useNotificationPullGesture";
 
 export function NotificationsScreen() {
   const navigation = useLaundryNavigation();
@@ -19,6 +20,16 @@ export function NotificationsScreen() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
   const feed = useNotificationPages(customer.id, filter === "Sin leer");
+  const list = useRef<FlatList<NotificationItem>>(null);
+  const refreshingRef = useRef(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = async () => {
+    if (refreshingRef.current || feed.loading || busy) return;
+    refreshingRef.current = true; setRefreshing(true); setActionError("");
+    try { await feed.load(); }
+    finally { refreshingRef.current = false; setRefreshing(false); }
+  };
+  const pullProgress = useNotificationPullGesture(list, refresh, feed.loading || busy || refreshing);
   const read = async (item: NotificationItem) => {
     if (busy) return;
     setBusy(true); setActionError("");
@@ -31,17 +42,6 @@ export function NotificationsScreen() {
     finally { setBusy(false); }
     if (item.relatedOrderId) navigation.navigate(item.category === "CHAT" ? "Chat" : "ClientOrderDetail", { orderId: item.relatedOrderId });
   };
-  const readAll = async () => {
-    if (busy) return;
-    setBusy(true); setActionError("");
-    try {
-      await markAllNotificationsRead();
-      execute(repo => state.notifications.filter(n => n.customerId === customer.id).forEach(n => repo.markNotificationRead(n.id)));
-      feed.markAllLocally();
-      await feed.load();
-    } catch { setActionError("No pudimos marcar todas como leídas. Inténtalo de nuevo."); }
-    finally { setBusy(false); }
-  };
   return <Page
     scroll={false}
     headerTitle="Notificaciones"
@@ -51,14 +51,18 @@ export function NotificationsScreen() {
       { value: "Todas", label: `Todas (${feed.allTotal})` },
       { value: "Sin leer", label: `Sin leer (${feed.unread})` },
     ]} />
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "space-between", alignItems: "center" }}>
-      <Button label={feed.loading ? "Actualizando..." : "Actualizar"} secondary variant="ghost" icon="refresh-outline" disabled={feed.loading || busy} onPress={() => { setActionError(""); void feed.load(); }} />
-      {feed.unread > 0 ? <Button label="Marcar todas leídas" secondary variant="ghost" icon="checkmark-done-outline" disabled={busy || feed.loading} onPress={() => void readAll()} /> : null}
-    </View>
     <Body muted>Las notificaciones leídas de más de 30 días se eliminan automáticamente. Las no leídas se conservan.</Body>
-    {feed.newAvailable ? <Body>Hay nuevas notificaciones. Pulsa Actualizar para verlas.</Body> : null}
+    {feed.newAvailable ? <Body>Hay nuevas notificaciones. Desliza hacia abajo desde el inicio de la lista para verlas.</Body> : null}
     {actionError || feed.error ? <View accessibilityRole="alert"><Body style={{ color: contentColors.danger }}>{actionError || feed.error}</Body></View> : null}
-    <FlatList data={feed.rows} keyExtractor={item => item.id} ItemSeparatorComponent={() => <View style={notificationStyles.separator} />}
+    {Platform.OS === "web" && (pullProgress > 0 || refreshing) ? <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 40 }}>
+      {refreshing ? <ActivityIndicator color={contentColors.primary} /> : null}
+      <Body muted>{refreshing ? "Actualizando notificaciones…" : pullProgress >= 1 ? "Suelta para actualizar" : "Desliza para actualizar"}</Body>
+    </View> : null}
+    <FlatList ref={list} testID="notification-list" data={feed.rows} keyExtractor={item => item.id} ItemSeparatorComponent={() => <View style={notificationStyles.separator} />}
+      refreshing={refreshing}
+      onRefresh={() => void refresh()}
+      alwaysBounceVertical
+      style={{ flex: 1 }}
       ListEmptyComponent={<NotificationsEmptyState text={feed.loading ? "Consultando notificaciones del servidor..." : "No tienes notificaciones en esta vista."} />}
       ListFooterComponent={<View style={{ gap: 12, paddingVertical: 16 }}>
         {feed.rows.length ? <Body muted>{`Mostrando ${feed.rows.length} de ${feed.total} notificaciones`}</Body> : null}
@@ -70,7 +74,7 @@ export function NotificationsScreen() {
         icon={item.category === "CHAT" ? "chatbubble-outline" : item.relatedOrderId ? "chevron-forward" : "checkmark-outline"}
         disabled={busy || feed.loading} onPress={() => void read(item)}
       /></NotificationCard>}
-      contentContainerStyle={notificationStyles.list}
+      contentContainerStyle={[notificationStyles.list, { flexGrow: 1 }]}
     />
   </Page>;
 }

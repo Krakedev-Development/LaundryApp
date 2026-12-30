@@ -94,23 +94,6 @@ export const homeStyles = StyleSheet.create({
     color: "#FFFFFF",
     letterSpacing: -0.3,
   },
-  schedulePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    backgroundColor: "#8FCF6A",
-    borderRadius: 999,
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-    minHeight: 42,
-  },
-  schedulePillText: {
-    fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: "700",
-    color: "#0A1F44",
-  },
   hero: {
     backgroundColor: "#0D3E7C",
     borderRadius: 16,

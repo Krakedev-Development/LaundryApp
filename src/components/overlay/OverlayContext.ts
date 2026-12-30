@@ -4,6 +4,7 @@ export type OverlayEntry = {
   id: string;
   kind: OverlayKind;
   title: string;
+  titleAccessory?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   onClose(): void;

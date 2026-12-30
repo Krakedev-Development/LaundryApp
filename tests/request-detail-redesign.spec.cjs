@@ -90,7 +90,7 @@ async function open(page, changes = {}, via = 'orders', extras = {}) {
     }
     await page.getByRole('button', { name: 'Ver detalle de ORD-0018', exact: true }).click();
   }
-  await expect(page.getByRole('heading', { name: 'Detalle de solicitud', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'ORD-0018', exact: true })).toBeVisible();
   return state;
 }
 

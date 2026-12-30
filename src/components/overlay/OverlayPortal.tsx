@@ -24,6 +24,7 @@ function Portal({
     id,
     kind,
     entry.title,
+    entry.titleAccessory,
     entry.children,
     entry.footer,
     entry.onClose,
