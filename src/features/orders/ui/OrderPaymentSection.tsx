@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { Badge, Body, Button, Title, useAction } from "../../../components/ui";
-import { money, pricingLabels } from "../../../domain/models";
+import { money } from "../../../domain/models";
 import { orderService } from "../../../services/orders/orderService";
 import type { OrderDetailData } from "../model/useOrderDetail";
 import { paymentState, valueOf } from "../model/detailFlow";
@@ -9,11 +9,10 @@ export function ServerOrderBilling({ data, onUpload, onViewProof, primary }: {
   data: OrderDetailData; onUpload(): void; onViewProof(id: string): void; primary?: string;
 }) {
   const action = useAction();
-  const { order, raw, serverId, adjustments, proofs, billingError, refresh, ready } = data;
+  const { order, raw, serverId, adjustments, proofs, billingError, refresh, ready, loading } = data;
   if (!order) return null;
-  if (!raw) return <><Body>{billingError || "Consultando pago..."}</Body>{billingError ? <Button label="Actualizar pago" secondary onPress={() => void refresh()} /> : null}</>;
+  if (!raw) return <><Body>{loading ? "Consultando pago..." : billingError || "Consultando pago..."}</Body>{billingError && !loading ? <Button label="Actualizar pago" secondary onPress={() => void refresh()} /> : null}</>;
   const payment = paymentState(raw, adjustments, proofs, billingError || (!ready ? "Actualizando" : ""));
-  const estimated = ["ESTIMATED", "PENDING_WEIGHT"].includes(raw?.pricingStatus ?? order.pricingStatus);
   const amount = (v: unknown) => valueOf(v) === undefined ? "Por confirmar" : money(Number(v));
   const pay = () => void action.asyncRun(async () => {
     if (!raw || !serverId || !payment.canPay) throw Error("Actualiza el pago antes de continuar.");
@@ -23,11 +22,6 @@ export function ServerOrderBilling({ data, onUpload, onViewProof, primary }: {
   return <View style={{ gap: 14 }}>
     {billingError ? <><Body>{billingError}</Body><Button label="Actualizar pago" secondary onPress={() => void refresh()} /></> : null}
     {action.feedback}
-    {!payment.pendingProof ? <Badge>{raw.paymentStatus === "REFUNDED" ? "Reembolsado" : raw.paymentStatus === "PAID" && payment.due === 0 ? "Pagado" : "Pago pendiente"}</Badge> : null}
-    <Body>Método: {raw?.paymentMethodKind === "TRANSFER" ? "Transferencia bancaria" : raw?.paymentMethodKind === "WALLET" ? "Billetera Laundry" : raw?.paymentMethodKind === "CARD" ? "Tarjeta" : "Por confirmar"}</Body>
-    <Title>{estimated ? "Total estimado" : "Total"} · {raw?.pricingStatus === "PENDING_WEIGHT" ? "Por determinar" : amount(raw?.total)}</Title>
-    <Body muted>{pricingLabels[order.pricingStatus]}</Body>
-    <Title>Desglose</Title>
     {([
       ["Prendas y servicio", raw?.itemsSubtotal], ["Extras", raw?.extrasTotal], ["Promoción", raw?.discount],
       ["Beneficio de membresía", raw?.membershipDiscount], ["Envío", raw?.logisticsFee], ["Impuestos", raw?.tax],
@@ -52,7 +46,8 @@ export function ServerOrderBilling({ data, onUpload, onViewProof, primary }: {
         }, approve ? "Ajuste aprobado." : "Ajuste rechazado.")} />)}
       </View> : null}
     </View>)}
-    {raw?.paymentMethodKind === "TRANSFER" ? <Title>Pago por transferencia</Title> : null}
+    <Title>{raw.paymentMethodKind === "TRANSFER" ? "Pago por transferencia" : raw.paymentMethodKind === "WALLET" ? "Pago con billetera Laundry" : raw.paymentMethodKind === "CARD" ? "Pago con tarjeta" : "Método de pago por confirmar"}</Title>
+    {raw.paymentStatus === "REFUNDED" ? <Badge>Reembolsado</Badge> : null}
     {raw.paymentMethodKind === "TRANSFER" && !proofs.length ? <Body>{billingError ? "Estado del comprobante por confirmar" : "Comprobante pendiente"}</Body> : null}
     {proofs.map(proof => <View key={proof.id} style={{ gap: 8 }}>
       <Badge>{proof.status === "PENDING_REVIEW" ? "Comprobante en revisión" : proof.status === "APPROVED" ? "Transferencia aprobada" : "Comprobante rechazado"}</Badge>

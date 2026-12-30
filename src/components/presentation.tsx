@@ -246,7 +246,7 @@ export function SegmentedControl<T extends string>({
           gap: appearance === "request" ? 10 : 4,
           borderRadius: 16,
           backgroundColor:
-            appearance === "request" ? "transparent" : colors.soft,
+            appearance === "request" ? "transparent" : colors.surfaceLow,
         },
         appearance === "classic" && {
           padding: 0,
@@ -383,10 +383,35 @@ export function useSearch(value: string) {
 export function Stepper({
   step,
   labels,
+  appearance = "default",
 }: {
   step: number;
   labels: readonly string[];
+  appearance?: "default" | "header";
 }) {
+  if (appearance === "header") {
+    return (
+      <View
+        accessibilityRole="progressbar"
+        accessibilityLabel="Progreso de solicitud"
+        accessibilityValue={{ min: 1, max: labels.length, now: step }}
+        style={{ flexDirection: "row", gap: 6 }}
+      >
+        {labels.map((label, i) => (
+          <View
+            key={label}
+            style={{
+              flex: 1,
+              height: 5,
+              borderRadius: 999,
+              backgroundColor:
+                i < step ? colors.pistachio : "rgba(255,255,255,0.22)",
+            }}
+          />
+        ))}
+      </View>
+    );
+  }
   return (
     <View style={{ gap: 8 }}>
       <View style={[ui.row, { justifyContent: "space-between" }]}>
@@ -406,9 +431,9 @@ export function Stepper({
             key={label}
             style={{
               flex: 1,
-              height: 4,
-              borderRadius: 4,
-              backgroundColor: i < step ? colors.primary : colors.border,
+              height: 5,
+              borderRadius: 999,
+              backgroundColor: i < step ? colors.pistachio : colors.border,
             }}
           />
         ))}

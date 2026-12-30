@@ -1,23 +1,23 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { contentTheme as theme } from "../../design-system/classic";
+import { fonts } from "../../design-system/tokens";
 import { tactile } from "../../design-system/interaction";
 import { Icon, type IconName } from "../ui";
 
 const tones = {
-  blue: { ink: theme.colors.primary, background: theme.colors.infoSoft },
-  green: { ink: theme.colors.success, background: theme.colors.successSoft },
-  purple: { ink: "#7C3AED", background: "#F5F3FF" },
-  amber: { ink: theme.colors.warning, background: theme.colors.warningSoft },
-  red: { ink: theme.colors.danger, background: theme.colors.dangerSoft },
-  gray: { ink: theme.colors.muted, background: theme.colors.soft },
+  blue: { ink: "#0D3E7C", background: "#EAF6FF", border: "#D6EAFF" },
+  green: { ink: "#2E5D2C", background: "#F3FBE6", border: "#C7E9A5" },
+  purple: { ink: "#7C3AED", background: "#F5F3FF", border: "#DDD6FE" },
+  amber: { ink: "#0D3E7C", background: "#EAF6FF", border: "#D6EAFF" },
+  red: { ink: "#BA1A1A", background: "#FFF0F2", border: "#FECDD3" },
+  gray: { ink: "#434750", background: "#F1F5FA", border: "#DFE2EE" },
 };
+
 export function ProfileRow({
   title,
   label = title,
   subtitle,
   icon,
   tone = "blue",
-  last = false,
   onPress,
 }: {
   title: string;
@@ -37,68 +37,67 @@ export function ProfileRow({
         tactile("selection");
         onPress();
       }}
-      style={({ pressed }) => [
-        styles.row,
-        !last && styles.rowDivider,
-        pressed && styles.rowPressed,
-      ]}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
     >
-      <View style={[styles.iconBox, { backgroundColor: color.background }]}>
-        <Icon name={icon} size={18} color={color.ink} />
+      <View
+        style={[
+          styles.iconBox,
+          { backgroundColor: color.background, borderColor: color.border },
+        ]}
+      >
+        <Icon name={icon} size={20} color={color.ink} />
       </View>
       <View style={styles.rowContent}>
-        <Text style={[styles.rowLabel, subtitle && styles.balanceLabel]}>
-          {label}
-        </Text>
-        {subtitle ? <Text style={styles.balanceAmount}>{subtitle}</Text> : null}
+        <Text style={styles.rowLabel}>{label}</Text>
+        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
-      <View style={styles.chevronBadge}>
-        <Icon name="chevron-forward" size={15} color={theme.colors.muted} />
-      </View>
+      <Icon name="chevron-forward" size={18} color="#0D3E7C" />
     </Pressable>
   );
 }
+
 const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#DFE2EE",
     padding: 14,
     gap: 12,
-    minHeight: 64,
+    minHeight: 68,
+    shadowColor: "#0A1F44",
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
   },
   rowPressed: {
-    backgroundColor: theme.colors.background,
+    backgroundColor: "#F8FAFC",
     transform: [{ scale: 0.99 }],
   },
-  rowDivider: { borderBottomWidth: 1, borderBottomColor: theme.colors.soft },
   iconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
   rowContent: { flex: 1, minWidth: 0, gap: 2 },
   rowLabel: {
+    fontFamily: fonts.display,
     fontSize: 15,
-    lineHeight: 21,
-    fontWeight: "600",
-    color: theme.colors.text,
+    lineHeight: 20,
+    fontWeight: "700",
+    color: "#0A1F44",
   },
-  balanceLabel: { fontSize: 12, lineHeight: 18, color: theme.colors.muted },
-  balanceAmount: {
-    fontSize: 20,
-    lineHeight: 27,
-    fontWeight: "800",
-    color: theme.colors.primary,
+  subtitle: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 18,
+    color: "#434750",
     fontVariant: ["tabular-nums"],
-  },
-  chevronBadge: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: theme.colors.background,
-    alignItems: "center",
-    justifyContent: "center",
   },
 });

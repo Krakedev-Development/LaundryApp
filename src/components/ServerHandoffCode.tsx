@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
-import { Body, Button, Card, Icon, Title, useAction } from "./ui";
-import { theme } from "../design-system/tokens";
+import { Button, Card, Icon, Title, useAction } from "./ui";
+import { fonts, theme } from "../design-system/tokens";
 import { orderService, type IssuedHandoff } from "../services/orders/orderService";
 import { handoffQrValue } from "../services/orders/handoffQr";
 
@@ -60,45 +60,52 @@ export function ServerHandoffCode({
     <Card style={styles.card}>
       <View style={styles.header}>
         <View style={styles.iconBadge}>
-          <Icon name="shield-checkmark-outline" size={18} color={theme.colors.primary} />
+          <Icon name="shield-checkmark-outline" size={18} color="#8FCF6A" />
         </View>
         <Title style={styles.title}>{title}</Title>
       </View>
-      <Body muted>{description}</Body>
+      <Text style={styles.desc}>{description}</Text>
       {a.feedback}
 
       {issued && !expired ? (
         <View testID="handoff_code" style={styles.codeBox}>
-          <View style={styles.qrInner}>
+          <View style={styles.qrCard}>
             <QRCode
               value={handoffQrValue(orderId, type, issued.qrToken)}
               size={theme.layout.qr}
             />
           </View>
-          <Text
-            accessibilityLabel={`Código ${issued.code.split("").join(" ")}`}
-            style={styles.code}
-          >
-            {issued.code.slice(0, 3)} {issued.code.slice(3)}
-          </Text>
-          <Body muted>
+          <View style={styles.pinBox}>
+            <Text style={styles.pinOverline}>CÓDIGO PIN</Text>
+            <Text
+              accessibilityLabel={`Código ${issued.code.split("").join(" ")}`}
+              style={styles.code}
+            >
+              {issued.code.slice(0, 3)} {issued.code.slice(3)}
+            </Text>
+          </View>
+          <Text style={styles.expiry}>
             {left === 1 ? "Vence en 1 minuto." : `Vence en ${left} minutos.`} Muéstralo solo a la
             persona de Laundry que recibe tu ropa.
-          </Body>
+          </Text>
           <Button
             label="Generar otro código"
             secondary
             icon="refresh-outline"
+            style={styles.regenBtn}
+            textStyle={styles.regenBtnText}
             busy={a.busy}
             onPress={() => void generate()}
           />
         </View>
       ) : (
         <>
-          {expired ? <Body>El código venció. Genera uno nuevo.</Body> : null}
+          {expired ? <Text style={styles.expiry}>El código venció. Genera uno nuevo.</Text> : null}
           <Button
             label={a.busy ? "Generando código..." : triggerLabel}
             icon="qr-code-outline"
+            style={styles.primaryBtn}
+            textStyle={styles.primaryBtnText}
             busy={a.busy}
             onPress={() => void generate()}
           />
@@ -111,36 +118,83 @@ export function ServerHandoffCode({
 const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
-    borderColor: theme.colors.infoSoft,
-    backgroundColor: theme.colors.background,
-    borderRadius: 16,
-    padding: 16,
-    gap: 10,
+    borderColor: "#133B70",
+    backgroundColor: "#0A1F44",
+    borderRadius: 24,
+    padding: 20,
+    gap: 14,
   },
   header: { flexDirection: "row", alignItems: "center", gap: 10 },
   iconBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: theme.colors.infoSoft,
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: "#133B70",
     alignItems: "center",
     justifyContent: "center",
   },
-  title: { flex: 1, fontSize: 16, lineHeight: 22, fontWeight: "700", color: theme.colors.text },
-  codeBox: { alignItems: "center", gap: 12 },
-  qrInner: {
-    padding: 14,
-    backgroundColor: theme.colors.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
+  title: {
+    flex: 1,
+    fontFamily: fonts.display,
+    fontSize: 17,
+    lineHeight: 23,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+  desc: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 19, color: "#B9DEFF" },
+  codeBox: { alignItems: "center", gap: 14 },
+  qrCard: {
+    padding: 18,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pinBox: {
+    width: "100%",
+    backgroundColor: "#EAF6FF",
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    alignItems: "center",
+    gap: 2,
+  },
+  pinOverline: {
+    fontFamily: fonts.body,
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: "700",
+    letterSpacing: 1,
+    color: "#0D3E7C",
   },
   code: {
+    fontFamily: fonts.mono,
     fontSize: 32,
     lineHeight: 40,
-    fontWeight: "800",
-    letterSpacing: 4,
-    color: theme.colors.text,
+    fontWeight: "700",
+    letterSpacing: 5,
+    color: "#0A1F44",
     fontVariant: ["tabular-nums"],
   },
+  expiry: {
+    fontFamily: fonts.body,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: "#8FCF6A",
+    textAlign: "center",
+  },
+  regenBtn: {
+    width: "100%",
+    backgroundColor: "#133B70",
+    borderColor: "rgba(185,222,255,0.28)",
+    borderRadius: 14,
+    minHeight: 46,
+  },
+  regenBtnText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
+  primaryBtn: {
+    backgroundColor: "#8FCF6A",
+    borderRadius: 14,
+    minHeight: 50,
+  },
+  primaryBtnText: { color: "#0A1F44", fontSize: 15, fontWeight: "700" },
 });

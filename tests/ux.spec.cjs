@@ -10,38 +10,39 @@ async function account(page, target) {
   await page.getByRole("button", { name: target, exact: true }).click();
 }
 
-test("calendar month navigation is independent of booking availability and retains the selected date", async ({ page }) => {
+test("el carrusel de días muestra la agenda real y suma los cupos del día seleccionado", async ({ page }) => {
+  const first = new Date(Date.now() + 86400000 - 5 * 3600000).toISOString().slice(0, 10);
+  const agenda = Array.from({ length: 7 }, (_, i) => new Date(new Date(`${first}T12:00:00Z`).getTime() + i * 86400000).toISOString().slice(0, 10));
+  await serveSlots(page, agenda.flatMap((date, index) => [
+    { id: `day-${index}-a`, date, startTime: "08:00", endTime: "10:00", available: index + 1 },
+    { id: `day-${index}-b`, date, startTime: "16:00", endTime: "18:00", available: 2 },
+  ]));
   await page.getByRole("tab", { name: "Solicitar", exact: true }).click();
   await page.getByRole("button", { name: "Elegir fecha y horario", exact: true }).click();
   const dates = page.getByRole("radiogroup", { name: "Fecha del servicio", exact: true });
-  const selectedDate = await dates.locator('[aria-checked="true"]').getAttribute("aria-label");
-  const [year, month] = selectedDate.split("-").map(Number);
-  const months = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
-  const title = (offset) => {
-    const date = new Date(year, month - 1 + offset, 1);
-    return `${months[date.getMonth()]} ${date.getFullYear()}`;
-  };
-  const previous = page.getByRole("button", { name: "Mes anterior", exact: true });
-  const next = page.getByRole("button", { name: "Mes siguiente", exact: true });
-  await expect(previous).toBeEnabled();
-  await expect(next).toBeEnabled();
-  await previous.click();
-  await expect(page.getByRole("heading", { name: title(-1), exact: true })).toBeVisible();
-  for (const day of await dates.getByRole("radio").all()) await expect(day).toBeDisabled();
-  await next.click();
-  await expect(page.getByRole("radio", { name: selectedDate, exact: true })).toBeChecked();
-  for (let i = 0; i < 12; i++) await next.click();
-  await expect(page.getByRole("heading", { name: title(12), exact: true })).toBeVisible();
-  for (const day of await dates.getByRole("radio").all()) await expect(day).toBeDisabled();
-  for (let i = 0; i < 12; i++) await previous.click();
-  await expect(page.getByRole("heading", { name: title(0), exact: true })).toBeVisible();
-  await expect(page.getByRole("radio", { name: selectedDate, exact: true })).toBeChecked();
+  await expect(dates.getByRole("radio")).toHaveCount(agenda.length);
+  await expect(page.getByRole("radio", { name: first, exact: true })).toBeChecked();
+  await expect(page.getByTestId("schedule-capacity")).toHaveText("3 cupos");
+  await expect(page.getByRole("button", { name: "Mes siguiente", exact: true })).toHaveCount(0);
+  const track = page.getByTestId("schedule-days-track");
+  const bounds = await track.boundingBox();
+  await page.mouse.move(bounds.x + bounds.width - 12, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + 12, bounds.y + bounds.height / 2, { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(() => track.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
+  await expect(page.getByRole("radio", { name: first, exact: true })).toBeChecked();
+  await page.getByRole("radio", { name: agenda[6], exact: true }).click();
+  await expect(page.getByTestId("schedule-capacity")).toHaveText("9 cupos");
+  await expect(page.getByRole("radio", { name: `${agenda[6]} · 08:00 - 10:00`, exact: true })).toBeVisible();
+  await expect(page.getByRole("radio", { name: `${first} · 08:00 - 10:00`, exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Cerrar panel", exact: true }).click();
   await expect(page.getByRole("button", { name: "Continuar", exact: true })).toBeDisabled();
 });
 test("sheets dismiss by backdrop and Escape; wizard progress is guarded and its footer remains fixed", async ({
   page,
 }) => {
+  await serveSlots(page, [{ id: "srv-overlay", startTime: "08:00", endTime: "10:00", available: 3 }]);
   await page.getByRole("tab", { name: "Solicitar", exact: true }).click();
   const next = page.getByRole("button", { name: "Continuar", exact: true });
   await expect(next).toBeDisabled();
@@ -386,10 +387,19 @@ test("schedule is a focused screen; saving an outbound change returns to the exi
     page.getByText("Retiro en sede", { exact: true }).filter({ visible: true }),
   ).toBeVisible();
 });
-test("weight request remains deferred and the compact garment controls work at 320px", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 640 });
+async function openGarments(page) {
+  const { tomorrow, state: agenda } = await serveSlots(page, [
+    { id: "srv-garments-in", startTime: "08:00", endTime: "10:00", available: 3 },
+    { id: "srv-garments-out", context: "DRIVER_DELIVERY", startTime: "16:00", endTime: "18:00", available: 3 },
+  ]);
+  // The local test order must reserve the same future slots offered by the mock API.
+  await page.evaluate(({ rows, date }) => {
+    const key = 'laundry.native-migration.v2';
+    const state = JSON.parse(localStorage.getItem(key));
+    state.timeSlots = rows.map(row => ({ context: 'DRIVER_PICKUP', date, ...row, capacity: row.available, reservedCount: 0, active: true }));
+    localStorage.setItem(key, JSON.stringify(state));
+  }, { rows: agenda.rows, date: tomorrow });
+  await page.reload();
   await page.getByRole("tab", { name: "Solicitar", exact: true }).click();
   for (let step = 0; step < 2; step++) {
     await page
@@ -405,6 +415,36 @@ test("weight request remains deferred and the compact garment controls work at 3
       .click();
     await page.getByRole("button", { name: "Continuar", exact: true }).click();
   }
+}
+
+test("el tipo de servicio actualiza el precio del catálogo y los controles conservan la cantidad", async ({ page }) => {
+  await openGarments(page);
+  const catalog = require('./fixtures/generated/catalog.json');
+  const garment = catalog.garments[0];
+  const count = page.getByTestId(`garment_quantity_${garment.id}`);
+  const before = Number(await count.textContent());
+  await page.getByRole('button', { name: `Agregar ${garment.name}`, exact: true }).click();
+  await expect(count).toHaveText(String(before + 1));
+  await page.getByRole('button', { name: `Quitar ${garment.name}`, exact: true }).click();
+  await expect(count).toHaveText(String(before));
+  await expect(page.getByRole('heading', { name: 'Tipo de servicio', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Elegir servicio', exact: true }).click();
+  const service = catalog.services[0];
+  await page.getByRole('radio').filter({ has: page.getByText(`${service.name} · adicional $${service.extraPrice.toFixed(2)}`, { exact: true }) }).click();
+  await expect(page.getByRole('button', { name: 'Elegir servicio', exact: true })).toContainText(service.name);
+  await expect(count).toHaveText(String(before));
+  const card = count.locator('../..');
+  await expect(card).toContainText(`$${(garment.basePrice + service.extraPrice).toFixed(2)} por unidad`);
+  for (let i = 0; i < before; i++) await page.getByRole('button', { name: `Quitar ${garment.name}`, exact: true }).click();
+  await expect(count).toHaveText('0');
+  await expect(page.getByRole('button', { name: `Quitar ${garment.name}`, exact: true })).toBeDisabled();
+});
+
+test("weight request remains deferred and the compact garment controls work at 320px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openGarments(page);
   await page
     .getByRole("button", { name: "Agregar Camisas / Blusas", exact: true })
     .click();
@@ -461,15 +501,14 @@ test("weight request remains deferred and the compact garment controls work at 3
   await page
     .getByRole("button", { name: "Ver mi solicitud", exact: true })
     .click();
-  await expect(
-    page.getByRole("heading", { name: "Pesaje certificado", exact: true }),
-  ).toBeVisible();
-  // La solicitud conserva la bolsa y el precio con que se creó.
-  await expect(
-    page
-      .getByText("Pendiente en planta · 3+ bolsas, estimado 35 lb · $1.80 / lb", { exact: true })
-      .filter({ visible: true }),
-  ).toBeVisible();
+  await page.getByRole('button', { name: 'Prendas y servicios', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('heading', { name: '3+ bolsas', exact: true })).toBeVisible();
+  // The redesigned detail keeps the selected tier and defers payment until weighing.
+  await expect.poll(() => page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem('laundry.native-migration.v2'));
+    const order = state.orders.find(item => item.weightTierName === '3+ bolsas' && item.estimatedWeightLb === 35 && item.pricePerLb === 1.8);
+    return order?.paymentStatus;
+  })).toBe('PENDIENTE_PESO');
 });
 test("benefits, unread notifications, support and chat remain reachable", async ({
   page,
@@ -556,8 +595,7 @@ test("las franjas completas se muestran como Completo y no se pueden elegir", as
   const full = page.getByRole("radio", { name: `${tomorrow} · 08:00 - 12:00`, exact: true });
   await expect(full).toBeDisabled();
   await expect(page.getByText("Completo", { exact: true })).toBeVisible();
-  await expect(page.getByText("1 cupo disponible", { exact: true })).toBeVisible();
-  await expect(page.getByText("6 cupos disponibles", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("schedule-capacity")).toHaveText("7 cupos");
   await page.getByRole("radio", { name: `${tomorrow} · 17:00 - 20:00`, exact: true }).click();
   await expect(
     page.getByRole("button", { name: /Elegir fecha y horario/ }),

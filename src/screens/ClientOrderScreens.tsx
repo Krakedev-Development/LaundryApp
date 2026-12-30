@@ -73,6 +73,7 @@ export function ClientHomeScreen() {
     };
   }, []);
   const c = currentCustomer(state);
+  const firstName = (c.name || "").trim().split(/\s+/)[0] || "Cliente";
   const orders = visibleOrders(state);
   const active = orders.find((o) => !terminalStatuses.includes(o.status));
   const charges = state.customerCharges.filter(
@@ -80,7 +81,72 @@ export function ClientHomeScreen() {
   );
   const hasPromos = homePromos.length > 0;
   return (
-    <Page>
+    <Page
+      headerBottom={
+        <View style={homeStyles.headerRow}>
+          <View style={homeStyles.greetingCol}>
+            <Text style={homeStyles.greeting}>Hola, {firstName}</Text>
+            <Text style={homeStyles.headerHeadline}>Tu ropa, impecable</Text>
+          </View>
+        </View>
+      }
+    >
+      {charges.length > 0 && (
+        <Card style={homeStyles.charges}>
+          <Icon name="alert-circle-outline" color={contentColors.warning} />
+          <Title>Tienes cargos pendientes</Title>
+          <Body>
+            Regulariza {money(charges.reduce((sum, ch) => sum + ch.amount, 0))}{" "}
+            para crear nuevas solicitudes.
+          </Body>
+          <Button
+            label="Regularizar en billetera"
+            onPress={() => navigation.navigate("ClientWallet")}
+          />
+        </Card>
+      )}
+      <View style={homeStyles.sectionHeaderRow}>
+        <Title style={homeStyles.sectionTitle}>Tu solicitud activa</Title>
+        {active ? (
+          <View style={homeStyles.liveBadge}>
+            <View style={homeStyles.liveDot} />
+            <Text style={homeStyles.liveBadgeText}>En vivo</Text>
+          </View>
+        ) : null}
+      </View>
+      {active ? (
+        <OrderCard
+          order={active}
+          appearance="home"
+          onDetail={() =>
+            navigation.navigate("ClientOrderDetail", { orderId: active.id })
+          }
+          onTrack={() =>
+            navigation.navigate("ClientTracking", { orderId: active.id })
+          }
+        />
+      ) : (
+        <Empty text="No tienes solicitudes activas. Agenda tu próximo servicio." />
+      )}
+      <Card style={homeStyles.metrics}>
+        <HomeMetric
+          title="Ver billetera"
+          amount={money(c.walletBalance)}
+          caption="Saldo disponible"
+          icon="wallet-outline"
+          tone="blue"
+          onPress={() => navigation.navigate("ClientWallet")}
+        />
+        <View style={homeStyles.metricDivider} />
+        <HomeMetric
+          title="Ver beneficios"
+          amount={`${c.loyaltyPoints} pts`}
+          caption="Ver beneficios"
+          icon="star-outline"
+          tone="green"
+          onPress={() => navigation.navigate("ClientBenefits")}
+        />
+      </Card>
       {hasPromos ? (
         <View style={homeStyles.promoSection}>
           <View style={homeStyles.promoHeader}>
@@ -97,7 +163,6 @@ export function ClientHomeScreen() {
           <PromotionCarousel promos={homePromos} onPress={setPromoDetail} />
         </View>
       ) : promosLoaded ? (
-        // Sin promociones: banner corporativo compacto.
         <Card style={homeStyles.hero}>
           <Text style={[ui.title, homeStyles.heroTitle]}>
             Ropa fresca, tiempo para ti.
@@ -112,61 +177,6 @@ export function ClientHomeScreen() {
           accessibilityLabel="Cargando promociones"
         />
       )}
-      {charges.length > 0 && (
-        <Card style={homeStyles.charges}>
-          <Icon name="alert-circle-outline" color={contentColors.warning} />
-          <Title>Tienes cargos pendientes</Title>
-          <Body>
-            Regulariza {money(charges.reduce((sum, ch) => sum + ch.amount, 0))}{" "}
-            para crear nuevas solicitudes.
-          </Body>
-          <Button
-            label="Regularizar en billetera"
-            onPress={() => navigation.navigate("ClientWallet")}
-          />
-        </Card>
-      )}
-      <Card style={homeStyles.metrics}>
-        <HomeMetric
-          title="Ver billetera"
-          amount={money(c.walletBalance)}
-          caption="Saldo disponible"
-          icon="wallet-outline"
-          onPress={() => navigation.navigate("ClientWallet")}
-        />
-        <View style={homeStyles.metricDivider} />
-        <HomeMetric
-          title="Ver beneficios"
-          amount={String(c.loyaltyPoints)}
-          caption={
-            c.membershipTier ? "Puntos · " + c.membershipTier : "Puntos"
-          }
-          icon="star-outline"
-          color={contentColors.warning}
-          onPress={() => navigation.navigate("ClientBenefits")}
-        />
-      </Card>
-      <Title style={homeStyles.sectionTitle}>Tu solicitud activa</Title>
-      {active ? (
-        <OrderCard
-          order={active}
-          appearance="home"
-          onDetail={() =>
-            navigation.navigate("ClientOrderDetail", { orderId: active.id })
-          }
-          onTrack={() =>
-            navigation.navigate("ClientTracking", { orderId: active.id })
-          }
-        />
-      ) : (
-        <Empty text="No tienes solicitudes activas. Agenda tu próximo servicio." />
-      )}
-      <Button
-        label="Ver todas mis solicitudes"
-        secondary
-        style={homeStyles.allOrders}
-        onPress={() => navigation.navigate("ClientOrders")}
-      />
       <PromotionDetailsSheet
         promo={promoDetail}
         onClose={() => setPromoDetail(null)}

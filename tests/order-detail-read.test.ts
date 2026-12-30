@@ -21,7 +21,7 @@ test("un fallo persistente no genera un bucle de consultas", async () => {
   assert.equal(calls, 2);
 });
 test("sesión vencida, falta de permiso y pedido eliminado no se reintentan", async () => {
-  for (const status of [401, 403, 404]) {
+  for (const status of [401, 403, 404, 429]) {
     let calls = 0;
     await assert.rejects(readOrderWithRetry(async () => { calls++; throw new ApiError("Rejected", status); }, () => true, async () => {}));
     assert.equal(calls, 1);

@@ -6,7 +6,7 @@ import {
   View,
 } from "react-native";
 import { Icon } from "../../../components/ui";
-import { contentColors } from "../../../design-system/classic";
+import { contentColors, contentTheme } from "../../../design-system/classic";
 import { tactile } from "../../../design-system/interaction";
 import type { Promo } from "../../../domain/models";
 import {
@@ -48,6 +48,13 @@ export function PromotionBanner({
       ]}
     >
       <View style={styles.content}>
+        {promo.code ? (
+          <View style={styles.couponPill}>
+            <Text style={styles.couponText} numberOfLines={1}>
+              Cupón {promo.code}
+            </Text>
+          </View>
+        ) : null}
         {promo.name ? (
           <Text style={styles.name} numberOfLines={2}>
             {promo.name}
@@ -123,34 +130,54 @@ const styles = StyleSheet.create({
   banner: {
     flexDirection: "row",
     alignItems: "stretch",
-    minHeight: 148,
+    minHeight: 156,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: contentColors.border,
     backgroundColor: contentColors.surface,
     overflow: "hidden",
+    ...contentTheme.shadow.subtle,
   },
   content: {
     flex: 58,
     minWidth: 0,
     padding: 16,
-    gap: 4,
+    gap: 5,
     justifyContent: "center",
   },
-  name: { fontSize: 14, lineHeight: 19, fontWeight: "600", color: contentColors.text },
+  couponPill: {
+    alignSelf: "flex-start",
+    backgroundColor: contentTheme.accent.limeSoft,
+    borderWidth: 1,
+    borderColor: contentTheme.accent.limeBorder,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    marginBottom: 2,
+  },
+  couponText: {
+    fontFamily: contentTheme.fonts.mono,
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: "700",
+    letterSpacing: 0.4,
+    color: contentTheme.accent.limeInk,
+  },
+  name: { fontFamily: contentTheme.fonts.body, fontSize: 13, lineHeight: 18, fontWeight: "600", color: contentTheme.accent.limeInk },
   benefit: {
+    fontFamily: contentTheme.fonts.display,
     fontSize: 22,
     lineHeight: 28,
-    fontWeight: "800",
+    fontWeight: "700",
     color: contentColors.primary,
-    letterSpacing: -0.2,
+    letterSpacing: -0.25,
   },
-  condition: { fontSize: 13, lineHeight: 18, color: contentColors.muted },
+  condition: { fontFamily: contentTheme.fonts.body, fontSize: 12, lineHeight: 17, color: contentColors.muted },
   link: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
-  linkText: { fontSize: 14, lineHeight: 20, fontWeight: "700", color: contentColors.primary },
-  image: { flex: 42, minHeight: 148 },
+  linkText: { fontFamily: contentTheme.fonts.body, fontSize: 13, lineHeight: 18, fontWeight: "700", color: contentColors.primary },
+  image: { flex: 42, minHeight: 156 },
   carousel: { gap: 10 },
   dots: { flexDirection: "row", justifyContent: "center", gap: 6 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: contentColors.border },
-  dotActive: { width: 18, backgroundColor: contentColors.primary },
+  dotActive: { width: 20, backgroundColor: contentColors.primary },
 });

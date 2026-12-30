@@ -28,7 +28,7 @@ import {
   mapServerNotificationToItem,
   type ServerNotification,
 } from "../services/notifications/notificationsService";
-import { registerForPushNotificationsAsync } from "../services/notifications/pushRegistration";
+import { presentRealtimeNotification, registerForPushNotificationsAsync } from "../services/notifications/pushRegistration";
 import { clientSocketService } from "../services/realtime/clientSocketService";
 import { PersistenceQueue } from "./persistence";
 
@@ -136,6 +136,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const handleNotificationNew = (raw: unknown) => {
       const payload = raw as ServerNotification | null;
       if (!mounted.current || !payload?.id || !latest.current.session) return;
+      void presentRealtimeNotification(payload);
       const item = mapServerNotificationToItem(
         payload,
         latest.current.session.id,
@@ -161,6 +162,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         void syncFullCatalog();
         if (latest.current.session?.id) {
           void clientSocketService.connect();
+          void registerForPushNotificationsAsync();
           void syncClientNotifications(latest.current.session.id);
         }
       }

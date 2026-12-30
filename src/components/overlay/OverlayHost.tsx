@@ -158,6 +158,7 @@ export function OverlayHost({
           >
             {entry.title}
           </Text>
+          {entry.titleAccessory}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Cerrar panel"

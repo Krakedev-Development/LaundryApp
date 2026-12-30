@@ -9,7 +9,7 @@ import { calendarDate } from "../model/detailFlow";
 
 export function ServiceSection({ order, notes }: { order: Order; notes?: string | null }) {
   return <View style={{ gap: 14 }}>
-    <Title>{order.weightTierName || (order.pricingModel === "PER_WEIGHT" ? "Servicio por peso" : "Prendas y servicios")}</Title>
+    {order.weightTierName || order.pricingModel === "PER_WEIGHT" ? <Title>{order.weightTierName || "Servicio por peso"}</Title> : null}
     {order.items.map(item => <View key={item.id} style={{ gap: 4 }}><Body>{item.quantity} × {item.garmentType}</Body><Body muted>{item.serviceType}{item.notes ? ` · ${item.notes}` : ""}</Body></View>)}
     {!order.items.length ? <Body>{order.pricingModel === "PER_WEIGHT" ? "El servicio se calcula por peso." : "El listado de prendas no está disponible."}</Body> : null}
     {order.extras.map(extra => <Body key={extra.id}>{extra.name}{extra.description ? ` · ${extra.description}` : ""}</Body>)}

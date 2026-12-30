@@ -6,15 +6,14 @@ import { fetchFacilities } from "../services/catalog/catalogService";
 import {
   freeSeats,
   mapBackendSlotToTimeSlot,
-  seatsLabel,
   slotService,
   type BackendSlot,
 } from "../services/slots/slotService";
 import { currentCustomer, slotRange } from "../domain/repository";
 import type { Facility, Leg, TimeSlot } from "../domain/models";
-import { contentColors, Badge, Body, Button, Card, Choice, Title  } from "./ui";
+import { contentColors, Body, Button, Card, Choice, Title  } from "./ui";
 import { SegmentedControl, Skeleton } from "./presentation";
-import { ScheduleCalendar } from "./ScheduleCalendar";
+import { ScheduleCapacity, ScheduleSlotPicker } from "./ScheduleSlotPicker";
 import {
   FulfillmentHint,
   FulfillmentRow,
@@ -124,6 +123,7 @@ export function FulfillmentPicker({
   const dates = [...new Set(slots.map((s) => s.date))].sort();
   const [date, setDate] = useState(value.scheduledDate || dates[0]);
   const selectedDate = dates.includes(date) ? date : dates[0];
+  const totalSeats = slots.filter(slot => slot.date === selectedDate).reduce((total, slot) => total + freeSeats(slot), 0);
   const changeMethod = (method: Leg["method"]) =>
     onChange({
       ...value,
@@ -276,15 +276,16 @@ export function FulfillmentPicker({
       </BottomSheet>
       <BottomSheet
         title="Fecha y franja horaria"
+        titleAccessory={!loadingSlots && !slotsError ? <ScheduleCapacity total={totalSeats} /> : undefined}
         visible={panel === "time"}
         onClose={() => setPanel(undefined)}
       >
-        <Body muted>La reserva se confirma al guardar.</Body>
-        {appearance === "request" ? (
-          <ScheduleCalendar
+        <ScheduleSlotPicker
             dates={dates}
-            value={selectedDate}
-            onChange={(d) => {
+            date={selectedDate}
+            slots={slots}
+            selectedSlotId={value.timeSlotId}
+            onDateChange={(d) => {
               setDate(d);
               onChange({
                 ...value,
@@ -293,67 +294,23 @@ export function FulfillmentPicker({
                 timeSlotText: "",
               });
             }}
-          />
-        ) : (
-          dates.map((d) => (
-            <Choice
-              key={d}
-              label={d}
-              selected={d === selectedDate}
-              onPress={() => {
-                setDate(d);
-                onChange({
-                  ...value,
-                  scheduledDate: d,
-                  timeSlotId: undefined,
-                  timeSlotText: "",
-                });
-              }}
-            />
-          ))
-        )}
+            onSelect={slot => {
+              setSlotNotice("");
+              onChange({
+                ...value,
+                timeSlotId: slot.id,
+                scheduledDate: slot.date,
+                timeSlotText: slotRange(slot),
+                facilityId: slot.backendFacilityId || value.facilityId,
+              });
+              setPanel(undefined);
+            }}
+        />
         {!!slotNotice && (
           <View testID="slot_notice" accessibilityRole="alert">
             <Body style={{ color: contentColors.warning }}>{slotNotice}</Body>
           </View>
         )}
-        {slots
-          .filter((s) => s.date === selectedDate)
-          .map((slot) => {
-            const seats = freeSeats(slot);
-            const available = seats > 0;
-            return (
-              <View key={slot.id} style={{ gap: 4 }}>
-                <Choice
-                  style={
-                    appearance === "request" && [
-                      requestStyles.choice,
-                      value.timeSlotId === slot.id &&
-                        requestStyles.selectedChoice,
-                    ]
-                  }
-                  textStyle={
-                    appearance === "request" && requestStyles.choiceText
-                  }
-                  label={slot.date + " · " + slotRange(slot)}
-                  disabled={!available}
-                  selected={value.timeSlotId === slot.id}
-                  onPress={() => {
-                    setSlotNotice("");
-                    onChange({
-                      ...value,
-                      timeSlotId: slot.id,
-                      scheduledDate: slot.date,
-                      timeSlotText: slotRange(slot),
-                      facilityId: slot.backendFacilityId || value.facilityId,
-                    });
-                    setPanel(undefined);
-                  }}
-                />
-                <Badge>{available ? seatsLabel(seats) : "Completo"}</Badge>
-              </View>
-            );
-          })}
         {!slots.length && loadingSlots && <Skeleton lines={3} />}
         {slotsError && !loadingSlots && (
           <View accessibilityRole="alert" style={{ gap: 12 }}>
@@ -367,6 +324,7 @@ export function FulfillmentPicker({
         {!!slots.length && !slots.some((s) => freeSeats(s) > 0) && (
           <Body muted>Todas las franjas están completas. Vuelve a intentarlo más tarde.</Body>
         )}
+        <Body muted>La reserva se confirma al guardar.</Body>
       </BottomSheet>
     </View>
   );

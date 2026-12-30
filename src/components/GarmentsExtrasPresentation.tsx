@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { contentTheme } from "../design-system/classic";
+import { tactile } from "../design-system/interaction";
 import { contentColors, Card, Icon, type IconName  } from "./ui";
 
 export function GarmentSurface({
@@ -13,15 +15,75 @@ export function GarmentSurface({
 }) {
   return (
     <Card style={garmentStyles.garment}>
-      <View style={garmentStyles.garmentTop}>
-        <View style={garmentStyles.icon}>
-          <Icon name={icon} size={22} color={contentColors.primary} />
+        <View style={garmentStyles.garmentIcon}>
+          <Icon name={icon} size={20} color={contentColors.primary} />
         </View>
         <View style={garmentStyles.info}>{children}</View>
-      </View>
       <View style={garmentStyles.controls}>{controls}</View>
     </Card>
   );
+}
+
+export function PricingModelOption({ title, detail, label, icon, selected, disabled = false, onPress }: {
+  title: string; detail: string; label: string; icon: IconName; selected: boolean; disabled?: boolean; onPress(): void;
+}) {
+  return <Pressable
+    accessibilityRole="radio"
+    accessibilityLabel={label}
+    accessibilityState={{ checked: selected, disabled }}
+    aria-checked={selected}
+    disabled={disabled}
+    onPress={() => { tactile("selection"); onPress(); }}
+    style={({ pressed }) => [garmentStyles.modelOption, selected && garmentStyles.selectedChoice, disabled && { opacity: 0.55 }, pressed && { opacity: 0.8 }]}
+  >
+    <View style={garmentStyles.modelIcons}>
+      <Icon name={icon} size={18} color={contentColors.primary} />
+      <Icon name={selected ? "checkmark-circle" : "ellipse-outline"} size={15} color={selected ? contentColors.primary : contentColors.disabled} />
+    </View>
+    <Text style={garmentStyles.modelTitle}>{title}</Text>
+    <Text style={[garmentStyles.modelDetail, selected && { color: contentColors.primary }]}>{detail}</Text>
+  </Pressable>;
+}
+
+export function GarmentServiceSelector({ value, disabled, onPress }: { value: string; disabled: boolean; onPress(): void }) {
+  return <Pressable
+    accessibilityRole="button"
+    accessibilityLabel="Elegir servicio"
+    accessibilityHint={value}
+    accessibilityState={{ disabled }}
+    disabled={disabled}
+    onPress={() => { tactile("selection"); onPress(); }}
+    style={({ pressed }) => [garmentStyles.serviceSelector, pressed && { opacity: 0.8 }]}
+  >
+    <Icon name="shirt-outline" size={20} color={contentColors.primary} />
+    <Text style={garmentStyles.serviceValue}>{value || "Sin servicios disponibles"}</Text>
+    <Icon name="chevron-down" size={18} color={contentColors.primary} />
+  </Pressable>;
+}
+
+export function GarmentQuantityControls({ id, name, quantity, onDecrease, onIncrease }: {
+  id: string; name: string; quantity: number; onDecrease(): void; onIncrease(): void;
+}) {
+  return <>
+    <Pressable
+      accessibilityRole="button" accessibilityLabel={`Quitar ${name}`}
+      hitSlop={{ left: 6, right: 6 }}
+      accessibilityState={{ disabled: quantity === 0 }} disabled={quantity === 0}
+      onPress={() => { tactile("light"); onDecrease(); }}
+      style={({ pressed }) => [garmentStyles.quantityTarget, pressed && { opacity: 0.7 }]}
+    ><View style={[garmentStyles.quantityCircle, quantity === 0 && { opacity: 0.5 }]}>
+      <Icon name="remove" size={17} color={quantity === 0 ? contentColors.disabled : contentColors.primary} />
+    </View></Pressable>
+    <Text testID={`garment_quantity_${id}`} accessibilityLabel={`Cantidad de ${name}: ${quantity}`} style={garmentStyles.quantity}>{quantity}</Text>
+    <Pressable
+      accessibilityRole="button" accessibilityLabel={`Agregar ${name}`}
+      hitSlop={{ left: 6, right: 6 }}
+      onPress={() => { tactile("light"); onIncrease(); }}
+      style={({ pressed }) => [garmentStyles.quantityTarget, pressed && { opacity: 0.7 }]}
+    ><View style={[garmentStyles.quantityCircle, garmentStyles.quantityAdd]}>
+      <Icon name="add" size={17} color={contentColors.primary} />
+    </View></Pressable>
+  </>;
 }
 
 const tones: Record<string, { color: string; icon: IconName }> = {
@@ -101,51 +163,75 @@ export const garmentStyles = StyleSheet.create({
     backgroundColor: contentColors.surface,
     borderWidth: 1,
     borderColor: contentColors.border,
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 16,
     gap: 12,
-    shadowColor: contentColors.text,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    elevation: 1,
+    ...contentTheme.shadow.subtle,
   },
   catalog: {
-    backgroundColor: contentColors.surface,
+    backgroundColor: "transparent",
+    borderWidth: 0,
     padding: 0,
-    gap: 10,
+    gap: 12,
     shadowOpacity: 0,
     elevation: 0,
+  },
+  stepTitle: { ...contentTheme.typography.section, fontSize: 16, lineHeight: 22, color: contentColors.text },
+  modelOptions: { flexDirection: "row", gap: 8 },
+  modelOption: {
+    flex: 1, minWidth: 0, minHeight: 88, padding: 12, gap: 4,
+    borderRadius: 16, borderWidth: 1, borderColor: contentColors.border, backgroundColor: contentColors.surface,
+  },
+  modelIcons: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 2 },
+  modelTitle: { ...contentTheme.typography.body, fontWeight: "700", color: contentColors.text },
+  modelDetail: { ...contentTheme.typography.caption, fontWeight: "400", color: contentColors.text },
+  serviceSelector: {
+    flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52,
+    borderWidth: 1, borderColor: contentColors.border, borderRadius: 14,
+    paddingHorizontal: 12, paddingVertical: 10, backgroundColor: contentColors.surface,
+  },
+  serviceValue: { ...contentTheme.typography.body, color: contentColors.primary, fontWeight: "600", flex: 1, minWidth: 0 },
+  catalogHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" },
+  serviceBadge: {
+    ...contentTheme.typography.caption, fontSize: 11, lineHeight: 16,
+    color: contentColors.primary, backgroundColor: contentColors.infoSoft,
+    paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, flexShrink: 1,
   },
   sectionTitle: {
-    fontSize: 15,
-    lineHeight: 21,
+    fontFamily: contentTheme.fonts.display,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: "700",
-    color: contentColors.text,
+    color: contentColors.muted,
+    textTransform: "uppercase",
+    letterSpacing: 0.7,
   },
   garment: {
-    backgroundColor: contentColors.background,
+    backgroundColor: contentColors.surface,
     borderWidth: 1,
     borderColor: contentColors.border,
-    borderRadius: 14,
-    padding: 14,
-    gap: 10,
-    shadowOpacity: 0,
-    elevation: 0,
+    borderRadius: 16,
+    padding: 12,
+    gap: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 82,
+    ...contentTheme.shadow.subtle,
   },
-  garmentTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  garmentIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: contentColors.infoSoft, alignItems: "center", justifyContent: "center" },
   icon: {
     width: 46,
     height: 46,
-    borderRadius: 12,
+    borderRadius: 14,
     backgroundColor: contentColors.infoSoft,
     alignItems: "center",
     justifyContent: "center",
   },
   info: { flex: 1, minWidth: 0, gap: 3 },
-  name: { fontSize: 15, lineHeight: 21, fontWeight: "700", color: contentColors.text },
-  description: { fontSize: 12.5, lineHeight: 18, color: contentColors.muted },
+  name: { fontFamily: contentTheme.fonts.body, fontSize: 14, lineHeight: 20, fontWeight: "700", color: contentColors.text },
+  description: { fontFamily: contentTheme.fonts.body, fontSize: 12, lineHeight: 18, color: contentColors.muted },
   service: {
+    fontFamily: contentTheme.fonts.body,
     fontSize: 11.5,
     lineHeight: 17,
     color: contentColors.primary,
@@ -155,58 +241,57 @@ export const garmentStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-end",
-    gap: 12,
-    borderTopWidth: 1,
-    borderTopColor: contentColors.soft,
-    paddingTop: 8,
+    gap: 4,
+    flexShrink: 0,
   },
-  quantityButton: {
-    borderWidth: 1.5,
-    borderColor: contentColors.primary,
-    borderRadius: 24,
-    backgroundColor: contentColors.surface,
-  },
+  quantityTarget: { minWidth: 32, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  quantityCircle: { width: 30, height: 30, borderWidth: 1, borderColor: contentColors.border, borderRadius: 999, backgroundColor: contentColors.surface, alignItems: "center", justifyContent: "center" },
+  quantityAdd: { borderColor: contentColors.focus, backgroundColor: contentColors.infoSoft },
   quantity: {
-    fontSize: 22,
-    lineHeight: 30,
-    fontWeight: "800",
+    fontFamily: contentTheme.fonts.mono,
+    fontSize: 17,
+    lineHeight: 24,
+    fontWeight: "500",
     color: contentColors.text,
-    minWidth: 36,
+    minWidth: 20,
     textAlign: "center",
     fontVariant: ["tabular-nums"],
   },
   choice: {
     borderWidth: 1.5,
     borderColor: contentColors.border,
-    borderRadius: 12,
-    backgroundColor: contentColors.background,
+    borderRadius: 14,
+    backgroundColor: contentColors.surface,
     padding: 13,
   },
-  selectedChoice: { borderColor: contentColors.focus, backgroundColor: contentColors.infoSoft },
-  choiceText: { fontSize: 13.5, lineHeight: 19, fontWeight: "700" },
+  selectedChoice: { borderColor: contentColors.vividBlue, backgroundColor: contentColors.infoSoft },
+  choiceText: { fontFamily: contentTheme.fonts.body, fontSize: 13.5, lineHeight: 19, fontWeight: "700" },
   input: {
-    borderRadius: 10,
+    borderRadius: 12,
     padding: 12,
-    backgroundColor: contentColors.background,
+    backgroundColor: contentColors.surfaceLow,
+    fontFamily: contentTheme.fonts.mono,
     fontSize: 16,
     fontVariant: ["tabular-nums"],
   },
-  label: { fontSize: 13, lineHeight: 19, fontWeight: "700", color: contentColors.text },
+  label: { fontFamily: contentTheme.fonts.body, fontSize: 13, lineHeight: 19, fontWeight: "700", color: contentColors.text },
   extra: {
     flexWrap: "nowrap",
     alignItems: "center",
     gap: 12,
     borderWidth: 1.5,
     borderColor: contentColors.border,
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 14,
     backgroundColor: contentColors.surface,
+    ...contentTheme.shadow.subtle,
   },
   selectedExtra: {
-    backgroundColor: contentColors.background,
+    backgroundColor: "#F4F9FF",
     borderWidth: 2,
   },
   extraName: {
+    fontFamily: contentTheme.fonts.body,
     fontSize: 14.5,
     lineHeight: 20,
     fontWeight: "700",
@@ -214,19 +299,20 @@ export const garmentStyles = StyleSheet.create({
   },
   extraRight: { alignItems: "flex-end", gap: 6 },
   extraPrice: {
+    fontFamily: contentTheme.fonts.mono,
     fontSize: 13.5,
     lineHeight: 19,
-    fontWeight: "800",
+    fontWeight: "700",
     fontVariant: ["tabular-nums"],
   },
   checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
+    width: 24,
+    height: 24,
+    borderRadius: 8,
     borderWidth: 1.5,
     borderColor: contentColors.border,
     alignItems: "center",
     justifyContent: "center",
   },
-  next: { backgroundColor: contentColors.primary, borderRadius: 12, padding: 16 },
+  next: { backgroundColor: contentColors.primary, borderRadius: 14, minHeight: 52 },
 });

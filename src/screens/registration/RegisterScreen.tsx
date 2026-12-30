@@ -7,14 +7,15 @@ import {
   View,
 } from "react-native";
 import { Page } from "../../components/Page";
-import { contentColors, Icon, useAction  } from "../../components/ui";
+import { Button, contentColors, Icon, useAction } from "../../components/ui";
+import { contentTheme as theme } from "../../design-system/classic";
 import { useApp } from "../../store/AppProvider";
 import { passwordHash } from "../../services/passwordHash";
 import { authService } from "../../services/auth/authService";
 import { syncFullCatalog } from "../../services/catalog/catalogService";
 import { useLaundryNavigation } from "../../navigation/useLaundryNavigation";
 import { findCustomer } from "../../domain/repository";
-import { useReducedMotion } from "../../design-system/MotionProvider";
+import { MotionSection, useReducedMotion } from "../../design-system/MotionProvider";
 import { logoutWithBubbles } from "../../design-system/motion/sessionActions";
 
 export function RegisterScreen() {
@@ -36,12 +37,14 @@ export function RegisterScreen() {
   const [confirmation, setConfirmation] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(isAlreadyRegistered);
+  const [focusedField, setFocusedField] = useState<string>();
 
   // Registro de interacción y submit para mostrar validaciones claras
   const [submitted, setSubmitted] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   const markTouched = (field: string) => {
+    setFocusedField(undefined);
     setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
   };
 
@@ -220,55 +223,43 @@ export function RegisterScreen() {
   return (
     <Page
       onBack={handleBack}
+      contentContainerStyle={styles.page}
       footer={
         <View style={styles.footerContainer}>
-          <Pressable
-            accessibilityRole="button"
-            disabled={a.busy}
+          <Button
+            label={a.busy ? "Guardando datos..." : isAlreadyRegistered ? "Continuar a verificación de cédula" : "Crear cuenta y continuar"}
+            busy={a.busy}
             onPress={handlePressSubmit}
-            style={({ pressed }) => [
-              styles.submitButton,
-              a.busy && styles.submitButtonDisabled,
-              pressed && styles.submitButtonPressed,
-            ]}
+            icon="arrow-forward"
+            style={styles.submitButton}
             testID="register_submit_button"
-          >
-            <Text style={styles.submitButtonText}>
-              {a.busy
-                ? "Guardando datos..."
-                : isAlreadyRegistered
-                ? "Continuar a verificación de cédula"
-                : "Crear cuenta y continuar"}
-            </Text>
-            {!a.busy && <Icon name="arrow-forward" size={18} color={contentColors.onPrimary} />}
-          </Pressable>
-
-          <Pressable
+          />
+          <Button
+            label="Volver a Iniciar sesión"
+            icon="arrow-back"
+            variant="ghost"
             onPress={handleBack}
             style={styles.backLinkRow}
-            accessibilityRole="button"
-            hitSlop={8}
-          >
-            <Icon name="arrow-back" size={15} color={contentColors.primary} />
-            <Text style={styles.backLinkText}>Volver a Iniciar sesión</Text>
-          </Pressable>
+            textStyle={styles.backLinkText}
+          />
         </View>
       }
     >
+      <MotionSection>
       {/* Cabecera de etapas */}
       <View style={styles.stepHeader}>
         <View style={styles.stepLabels}>
           <Text style={styles.stepIndex}>Paso 1 de 3</Text>
           <Text style={styles.stepTitle}>Datos de Cuenta</Text>
         </View>
-        <View style={styles.progressBar}>
+        <View accessibilityRole="progressbar" accessibilityLabel="Progreso del registro" accessibilityValue={{ min: 0, max: 3, now: 1, text: "Paso 1 de 3" }} style={styles.progressBar}>
           <View style={[styles.progressTrack, { width: "33%" }]} />
         </View>
       </View>
 
       {/* Título y descripción */}
       <View style={styles.titleSection}>
-        <Text style={styles.mainHeading}>Crea tu cuenta</Text>
+        <Text accessibilityRole="header" style={styles.mainHeading}>Crea tu cuenta</Text>
         <Text style={styles.mainDescription}>
           Únete a Laundry Clean & Fresh para programar recogidas eco-amigables y
           lavandería experta hasta tu puerta.
@@ -286,6 +277,7 @@ export function RegisterScreen() {
           <View
             style={[
               styles.inputContainer,
+              focusedField === "firstName" && styles.inputContainerFocused,
               !!firstNameError && styles.inputContainerError,
             ]}
           >
@@ -296,6 +288,8 @@ export function RegisterScreen() {
             />
             <TextInput
               value={firstName}
+              accessibilityLabel="Nombre"
+              onFocus={() => setFocusedField("firstName")}
               onChangeText={setFirstName}
               onBlur={() => markTouched("firstName")}
               placeholder="Ej. María"
@@ -324,6 +318,7 @@ export function RegisterScreen() {
           <View
             style={[
               styles.inputContainer,
+              focusedField === "lastName" && styles.inputContainerFocused,
               !!lastNameError && styles.inputContainerError,
             ]}
           >
@@ -334,6 +329,8 @@ export function RegisterScreen() {
             />
             <TextInput
               value={lastName}
+              accessibilityLabel="Apellido"
+              onFocus={() => setFocusedField("lastName")}
               onChangeText={setLastName}
               onBlur={() => markTouched("lastName")}
               placeholder="Ej. Torres"
@@ -362,6 +359,7 @@ export function RegisterScreen() {
           <View
             style={[
               styles.inputContainer,
+              focusedField === "email" && styles.inputContainerFocused,
               !!emailError && styles.inputContainerError,
             ]}
           >
@@ -372,6 +370,8 @@ export function RegisterScreen() {
             />
             <TextInput
               value={email}
+              accessibilityLabel="Correo electrónico"
+              onFocus={() => setFocusedField("email")}
               onChangeText={setEmail}
               onBlur={() => markTouched("email")}
               placeholder="maria.torres@email.com"
@@ -410,6 +410,7 @@ export function RegisterScreen() {
             <View
               style={[
                 styles.inputContainer,
+                focusedField === "phone" && styles.inputContainerFocused,
                 styles.phoneInputContainer,
                 !!phoneError && styles.inputContainerError,
               ]}
@@ -421,6 +422,8 @@ export function RegisterScreen() {
               />
               <TextInput
                 value={phone}
+                accessibilityLabel="Teléfono móvil"
+                onFocus={() => setFocusedField("phone")}
                 onChangeText={(v) => {
                   const cleaned = v.replace(/\D/g, "").slice(0, 10);
                   setPhone(cleaned);
@@ -457,6 +460,7 @@ export function RegisterScreen() {
           <View
             style={[
               styles.inputContainer,
+              focusedField === "password" && styles.inputContainerFocused,
               !!passwordErrorMsg && styles.inputContainerError,
             ]}
           >
@@ -467,6 +471,8 @@ export function RegisterScreen() {
             />
             <TextInput
               value={password}
+              accessibilityLabel="Contraseña"
+              onFocus={() => setFocusedField("password")}
               onChangeText={(v) => setPassword(v.slice(0, 12))}
               onBlur={() => markTouched("password")}
               placeholder="8 a 12 caracteres"
@@ -481,6 +487,7 @@ export function RegisterScreen() {
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel="Alternar visualización de contraseña"
+              style={styles.passwordToggle}
             >
               <Icon
                 name={showPassword ? "eye-off-outline" : "eye-outline"}
@@ -612,6 +619,7 @@ export function RegisterScreen() {
           <View
             style={[
               styles.inputContainer,
+              focusedField === "confirmation" && styles.inputContainerFocused,
               !!confirmationError && styles.inputContainerError,
             ]}
           >
@@ -622,6 +630,8 @@ export function RegisterScreen() {
             />
             <TextInput
               value={confirmation}
+              accessibilityLabel="Confirmar contraseña"
+              onFocus={() => setFocusedField("confirmation")}
               onChangeText={(v) => setConfirmation(v.slice(0, 12))}
               onBlur={() => markTouched("confirmation")}
               placeholder="Repite tu contraseña"
@@ -679,14 +689,19 @@ export function RegisterScreen() {
 
         {a.feedback}
       </View>
+      </MotionSection>
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
+  page: {
+    maxWidth: 480,
+    padding: theme.spacing.lg,
+    paddingBottom: theme.spacing.xxl,
+  },
   stepHeader: {
-    marginBottom: 16,
-    gap: 8,
+    gap: theme.spacing.sm,
   },
   stepLabels: {
     flexDirection: "row",
@@ -694,53 +709,45 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   stepIndex: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: contentColors.primary,
+    ...theme.typography.caption,
+    color: contentColors.greenText,
+    backgroundColor: contentColors.greenSurface,
+    borderRadius: theme.radius.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
   stepTitle: {
-    fontSize: 12,
-    fontWeight: "500",
+    ...theme.typography.caption,
     color: contentColors.muted,
   },
   progressBar: {
-    height: 4,
-    backgroundColor: contentColors.border,
-    borderRadius: 2,
+    height: 6,
+    backgroundColor: contentColors.surfaceLow,
+    borderRadius: theme.radius.pill,
     overflow: "hidden",
   },
   progressTrack: {
     height: "100%",
     backgroundColor: contentColors.lime,
-    borderRadius: 2,
+    borderRadius: theme.radius.pill,
   },
   titleSection: {
-    marginBottom: 20,
-    gap: 6,
+    gap: theme.spacing.xs,
   },
   mainHeading: {
-    fontSize: 24,
-    fontWeight: "800",
-    color: contentColors.primary,
-    letterSpacing: -0.5,
+    ...theme.typography.display,
+    color: contentColors.text,
   },
   mainDescription: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...theme.typography.body,
     color: contentColors.muted,
   },
   formCard: {
     backgroundColor: contentColors.surface,
-    borderRadius: 20,
-    padding: 18,
-    gap: 16,
-    borderWidth: 1,
-    borderColor: contentColors.soft,
-    shadowColor: contentColors.text,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
+    borderRadius: theme.radius.xl,
+    padding: theme.spacing.lg,
+    gap: theme.spacing.lg,
+    ...theme.shadow.subtle,
   },
   fieldGroup: {
     gap: 6,
@@ -751,38 +758,47 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   label: {
-    fontSize: 12,
-    fontWeight: "700",
+    ...theme.typography.secondary,
+    fontWeight: "600",
     color: contentColors.text,
   },
   charCounter: {
-    fontSize: 11,
+    ...theme.typography.caption,
+    fontFamily: theme.fonts.mono,
     color: contentColors.disabled,
     fontWeight: "500",
   },
   helperText: {
-    fontSize: 11,
+    ...theme.typography.caption,
+    fontWeight: "400",
     color: contentColors.muted,
     marginTop: 2,
   },
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: contentColors.background,
-    borderRadius: 12,
+    backgroundColor: contentColors.surfaceLow,
+    borderRadius: theme.radius.md,
     paddingHorizontal: 12,
-    height: 48,
+    minHeight: theme.layout.button,
+    paddingVertical: 12,
     gap: 10,
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: "transparent",
   },
   inputContainerError: {
     borderColor: contentColors.danger,
     backgroundColor: contentColors.dangerSoft,
   },
+  inputContainerFocused: {
+    borderColor: contentColors.focus,
+    backgroundColor: contentColors.infoSoft,
+  },
   textInput: {
+    ...theme.typography.body,
     flex: 1,
-    fontSize: 13,
+    minWidth: 0,
+    outlineWidth: 0,
     color: contentColors.text,
     padding: 0,
   },
@@ -795,16 +811,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: contentColors.background,
-    borderRadius: 12,
+    backgroundColor: contentColors.surfaceLow,
+    borderRadius: theme.radius.md,
     paddingHorizontal: 12,
-    height: 48,
+    minHeight: theme.layout.button,
     borderWidth: 1.5,
     borderColor: "transparent",
   },
   countryCodeText: {
-    fontSize: 13,
-    fontWeight: "700",
+    ...theme.typography.caption,
     color: contentColors.text,
   },
   phoneInputContainer: {
@@ -817,7 +832,7 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   errorText: {
-    fontSize: 11,
+    ...theme.typography.caption,
     color: contentColors.danger,
     fontWeight: "600",
     flex: 1,
@@ -843,7 +858,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   strengthLabel: {
-    fontSize: 11,
+    ...theme.typography.caption,
     fontWeight: "700",
   },
   requirementsRow: {
@@ -857,7 +872,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   requirementText: {
-    fontSize: 11,
+    ...theme.typography.caption,
     color: contentColors.disabled,
     fontWeight: "500",
   },
@@ -865,6 +880,7 @@ const styles = StyleSheet.create({
     color: contentColors.success,
   },
   termsRow: {
+    minHeight: theme.layout.touch,
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 10,
@@ -890,9 +906,8 @@ const styles = StyleSheet.create({
     backgroundColor: contentColors.dangerSoft,
   },
   termsText: {
+    ...theme.typography.secondary,
     flex: 1,
-    fontSize: 12,
-    lineHeight: 18,
     color: contentColors.muted,
   },
   termsLink: {
@@ -901,46 +916,31 @@ const styles = StyleSheet.create({
     textDecorationLine: "underline",
   },
   footerContainer: {
-    gap: 10,
+    gap: 4,
     width: "100%",
+    maxWidth: 440,
+    alignSelf: "center",
   },
   submitButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: contentColors.primary,
-    borderRadius: 14,
-    height: 52,
-    gap: 8,
-    shadowColor: contentColors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  submitButtonDisabled: {
-    opacity: 0.6,
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  submitButtonPressed: {
-    backgroundColor: contentColors.dark,
-  },
-  submitButtonText: {
-    color: contentColors.onPrimary,
-    fontSize: 15,
-    fontWeight: "700",
+    ...theme.shadow.subtle,
+    flexDirection: "row-reverse",
+    borderRadius: theme.radius.md,
   },
   backLinkRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 6,
+    minHeight: theme.layout.touch,
+    paddingVertical: 8,
   },
   backLinkText: {
-    fontSize: 13,
+    ...theme.typography.secondary,
     fontWeight: "600",
     color: contentColors.primary,
+  },
+  passwordToggle: {
+    minWidth: theme.layout.touch,
+    minHeight: theme.layout.touch,
+    alignItems: "center",
+    justifyContent: "center",
+    marginVertical: -12,
+    marginRight: -12,
   },
 });

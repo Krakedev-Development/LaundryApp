@@ -11,7 +11,7 @@ enforceLightAppearance();
 export default function App() {
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <MotionProvider>
         <AppProvider>
           <View style={{ flex: 1 }}>

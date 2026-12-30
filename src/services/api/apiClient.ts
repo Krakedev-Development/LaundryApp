@@ -6,6 +6,7 @@ export class ApiError extends Error {
     message: string,
     public readonly statusCode: number,
     public readonly details?: unknown,
+    public readonly retryAfterMs?: number,
   ) {
     super(message);
     this.name = "ApiError";
@@ -53,7 +54,41 @@ export function renewSession(): Promise<string | null> {
 
 const isAuthEndpoint = (endpoint: string) => /^\/auth\//.test(endpoint);
 
-export async function apiRequest<T>(
+// Share only simultaneous reads, never completed responses or mutations.
+const pendingReads = new Map<string, Promise<unknown>>();
+const readCooldowns = new Map<string, number>();
+
+export function apiRequest<T>(endpoint: string, options: ApiRequestOptions = {}): Promise<T> {
+  const read = (options.method ?? "GET").toUpperCase() === "GET" &&
+    Object.keys(options).every(key => key === "method" || key === "accessToken");
+  if (!read) return requestWithSession<T>(endpoint, options).then(result => {
+    if (!["GET", "HEAD"].includes((options.method ?? "GET").toUpperCase())) {
+      const account = `${options.accessToken ?? "anonymous"}:`;
+      for (const key of pendingReads.keys()) if (key.startsWith(account)) pendingReads.delete(key);
+    }
+    return result;
+  });
+  const key = `${options.accessToken ?? "anonymous"}:${endpoint}`;
+  // The backend budget applies to the handler, including all order IDs.
+  const budget = `${options.accessToken ?? "anonymous"}:${endpoint.split("?")[0].replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, ":id")}`;
+  const remaining = (readCooldowns.get(budget) ?? 0) - Date.now();
+  if (remaining > 0) return Promise.reject(new ApiError("Actualización en espera", 429, undefined, remaining));
+  readCooldowns.delete(budget);
+  const pending = pendingReads.get(key);
+  if (pending) return pending as Promise<T>;
+  const request = requestWithSession<T>(endpoint, options).catch(error => {
+    if (error instanceof ApiError && error.statusCode === 429) {
+      const until = Date.now() + (error.retryAfterMs ?? 60_000);
+      readCooldowns.set(budget, until);
+      setTimeout(() => { if (readCooldowns.get(budget) === until) readCooldowns.delete(budget); }, until - Date.now());
+    }
+    throw error;
+  }).finally(() => { if (pendingReads.get(key) === request) pendingReads.delete(key); });
+  pendingReads.set(key, request);
+  return request;
+}
+
+async function requestWithSession<T>(
   endpoint: string,
   options: ApiRequestOptions = {},
 ): Promise<T> {
@@ -126,7 +161,12 @@ export async function parseResponse<T>(response: Response): Promise<T> {
       : typeof rawMessage === "string"
         ? rawMessage
         : `Error de comunicación con el servidor (${response.status}).`;
-    throw new ApiError(message, response.status, parsed);
+    const retry = response.headers.get("Retry-After");
+    const retryAfterMs = response.status === 429
+      ? retry && Number.isFinite(Number(retry)) ? Math.max(1000, Number(retry) * 1000)
+        : retry && Number.isFinite(Date.parse(retry)) ? Math.max(1000, Date.parse(retry) - Date.now()) : 60_000
+      : undefined;
+    throw new ApiError(message, response.status, parsed, retryAfterMs);
   }
 
   return parsed as T;
