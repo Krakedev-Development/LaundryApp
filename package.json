@@ -18,7 +18,8 @@
     "export:android": "expo export --platform android --max-workers 2 --output-dir dist-android",
     "export:web": "expo export --platform web --max-workers 2",
     "doctor": "expo-doctor",
-    "check:shared-login": "node scripts/check-shared-login.cjs"
+    "check:shared-login": "node scripts/check-shared-login.cjs",
+    "notifications:check": "node scripts/check-native-notifications.cjs"
   },
   "dependencies": {
     "@expo/dom-webview": "~58.0.2",

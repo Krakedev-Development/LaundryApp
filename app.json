@@ -42,7 +42,15 @@
         }
       ],
       "expo-font",
-      "expo-notifications"
+      [
+        "expo-notifications",
+        {
+          "color": "#0D3E7C",
+          "defaultChannel": "orders",
+          "enableRemoteNotifications": true,
+          "enableBackgroundRemoteNotifications": true
+        }
+      ]
     ]
   }
 }

@@ -388,10 +388,18 @@ test("schedule is a focused screen; saving an outbound change returns to the exi
   ).toBeVisible();
 });
 async function openGarments(page) {
-  await serveSlots(page, [
+  const { tomorrow, state: agenda } = await serveSlots(page, [
     { id: "srv-garments-in", startTime: "08:00", endTime: "10:00", available: 3 },
     { id: "srv-garments-out", context: "DRIVER_DELIVERY", startTime: "16:00", endTime: "18:00", available: 3 },
   ]);
+  // The local test order must reserve the same future slots offered by the mock API.
+  await page.evaluate(({ rows, date }) => {
+    const key = 'laundry.native-migration.v2';
+    const state = JSON.parse(localStorage.getItem(key));
+    state.timeSlots = rows.map(row => ({ context: 'DRIVER_PICKUP', date, ...row, capacity: row.available, reservedCount: 0, active: true }));
+    localStorage.setItem(key, JSON.stringify(state));
+  }, { rows: agenda.rows, date: tomorrow });
+  await page.reload();
   await page.getByRole("tab", { name: "Solicitar", exact: true }).click();
   for (let step = 0; step < 2; step++) {
     await page
@@ -422,7 +430,7 @@ test("el tipo de servicio actualiza el precio del catálogo y los controles cons
   await expect(page.getByRole('heading', { name: 'Tipo de servicio', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Elegir servicio', exact: true }).click();
   const service = catalog.services[0];
-  await page.getByRole('radio', { name: `${service.name} · adicional $${service.extraPrice.toFixed(2)}`, exact: true }).click();
+  await page.getByRole('radio').filter({ has: page.getByText(`${service.name} · adicional $${service.extraPrice.toFixed(2)}`, { exact: true }) }).click();
   await expect(page.getByRole('button', { name: 'Elegir servicio', exact: true })).toContainText(service.name);
   await expect(count).toHaveText(String(before));
   const card = count.locator('../..');
@@ -493,15 +501,14 @@ test("weight request remains deferred and the compact garment controls work at 3
   await page
     .getByRole("button", { name: "Ver mi solicitud", exact: true })
     .click();
-  await expect(
-    page.getByRole("heading", { name: "Pesaje certificado", exact: true }),
-  ).toBeVisible();
-  // La solicitud conserva la bolsa y el precio con que se creó.
-  await expect(
-    page
-      .getByText("Pendiente en planta · 3+ bolsas, estimado 35 lb · $1.80 / lb", { exact: true })
-      .filter({ visible: true }),
-  ).toBeVisible();
+  await page.getByRole('button', { name: 'Prendas y servicios', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('heading', { name: '3+ bolsas', exact: true })).toBeVisible();
+  // The redesigned detail keeps the selected tier and defers payment until weighing.
+  await expect.poll(() => page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem('laundry.native-migration.v2'));
+    const order = state.orders.find(item => item.weightTierName === '3+ bolsas' && item.estimatedWeightLb === 35 && item.pricePerLb === 1.8);
+    return order?.paymentStatus;
+  })).toBe('PENDIENTE_PESO');
 });
 test("benefits, unread notifications, support and chat remain reachable", async ({
   page,

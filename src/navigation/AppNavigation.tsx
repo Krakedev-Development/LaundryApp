@@ -3,7 +3,7 @@ import {
   NavigationContainer,
   DefaultTheme,
 } from "@react-navigation/native";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useApp } from "../store/AppProvider";
 import { colors } from "../components/ui";
 import { useReducedMotion } from "../design-system/MotionProvider";
@@ -15,6 +15,7 @@ import { authScreens, kycScreens } from "./AuthScreens";
 import { findCustomer } from "../domain/repository";
 import { useClientOrderSync } from "../features/orders/model/useClientOrderSync";
 import { subscribeNotificationResponses } from "../services/notifications/pushRegistration";
+import { createNotificationOpenQueue, type PushNotificationData } from "../services/notifications/nativeNotificationPolicy";
 import type { RootRoutes } from "./routes";
 
 export const navigationRef = createNavigationContainerRef<RootRoutes>();
@@ -33,10 +34,9 @@ export function AppNavigation() {
   const kycStatus = customer?.kycStatus ?? "NOT_SUBMITTED";
   const flow = !session ? "auth" : kycStatus === "APPROVED" ? "client" : "kyc";
 
-  useEffect(() => {
-    if (!ready || flow !== "client") return;
-    return subscribeNotificationResponses((data) => {
-      if (!navigationRef.isReady()) return;
+  const notificationQueue = useMemo(() => createNotificationOpenQueue<PushNotificationData>(
+    () => navigationRef.isReady(),
+    (data) => {
       if (data.type === "CHAT" && data.orderId) {
         navigationRef.navigate("Chat", { orderId: data.orderId });
         return;
@@ -66,8 +66,14 @@ export function AppNavigation() {
         return;
       }
       navigationRef.navigate("ClientNotifications");
-    });
-  }, [ready, flow]);
+    },
+  ), []);
+
+  useEffect(() => {
+    if (!ready || flow !== "client") return;
+    const unsubscribe = subscribeNotificationResponses(notificationQueue.receive);
+    return () => { unsubscribe(); notificationQueue.clear(); };
+  }, [ready, flow, session?.id, notificationQueue]);
 
   if (!ready)
     return <BootstrapState error={error} reset={reset} retry={retry} />;
@@ -86,6 +92,7 @@ export function AppNavigation() {
     <NavigationContainer
       theme={DefaultTheme}
       ref={navigationRef}
+      onReady={() => notificationQueue.flush()}
       key={session?.id + "-" + flow + "-" + kycStatus}
     >
       <OverlayProvider>
